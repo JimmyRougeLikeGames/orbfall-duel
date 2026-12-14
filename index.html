@@ -289,6 +289,16 @@
 
   /* ---------- FX LAYER ---------- */
   #fxLayer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
+  /* DETONATION LAYER — the special detonation shows live on their
+     OWN layer, above every other in-play layer (the clip film, the
+     fx layer) and below only the PAUSE veil and the end/start
+     overlays. translateZ(0) forces the layer to composite as one
+     unit, so a playing <video> underneath can never paint over the
+     show on the phone's compositor — the failure Jimmy reported
+     (2026-12-14): the detonation ran, but no effect was ever seen
+     on the victim. See clearStageForDetonation(). */
+  #detLayer { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
+    transform: translateZ(0); will-change: transform; }
   .proj { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; will-change: transform; }
   .proj.big { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
   .proj::before { content:""; position: absolute; inset: 12%; border-radius: 50%;
@@ -618,6 +628,7 @@
   </div>
 
   <div id="fxLayer"></div>
+  <div id="detLayer"></div>
 
   <div id="pauseVeil">PAUSED</div>
 
@@ -1317,6 +1328,12 @@ const CLIP_TIMING = {
 function clipTiming(name, key) { return CLIP_TIMING[name + (key === "sword" ? "Sword" : "Mage")]; }
 let clipJob = null;
 const clipQueue = [];
+/* game time until which the clip player stays DARK: while a special
+   detonation show owns the stage, no cast / knockback film may start
+   over it (see clearStageForDetonation). Queued jobs keep their
+   callbacks and simply start late — every job's beats are relative
+   to its own start, so a delayed start corrupts nothing. */
+let clipHoldUntil = 0;
 let clipAudioBlocked = false;
 /* ONE FILM AT A TIME (the Champions rule): while a cast / knockback
    clip plays, the scene film is HELD paused. On Jimmy's iPhone the
@@ -1347,6 +1364,7 @@ function playClip(src, timing, cbs, opts) {
 }
 function pumpClips() {
   if (clipJob || !clipQueue.length) return;
+  if (S.gtime < clipHoldUntil) return; /* a detonation show owns the stage — films wait */
   clipJob = clipQueue.shift();
   clipJob.startedAt = performance.now();
   clipJob.startGtime = S.gtime; /* the job's beats run on game time from here */
@@ -1408,7 +1426,10 @@ function endClipJob() {
   pumpClips();
 }
 function pollClips() {
-  if (!clipJob) return;
+  if (!clipJob) { /* a detonation hold may just have expired — restart the queue */
+    if (clipQueue.length && S.gtime >= clipHoldUntil) pumpClips();
+    return;
+  }
   const v = $("vidClip");
   /* Gameplay beats run on GAME TIME (S.gtime elapsed since the job
      started), NOT on the clip's video clock. On some phones a clip can
@@ -1447,7 +1468,7 @@ function pollClips() {
   }
 }
 function resetClips() {
-  clipQueue.length = 0; clipJob = null; clipFrozen = false;
+  clipQueue.length = 0; clipJob = null; clipFrozen = false; clipHoldUntil = 0;
   const v = $("vidClip");
   v.classList.remove("on"); v.pause();
   v.removeAttribute("src"); v.load();
@@ -1553,12 +1574,12 @@ function resetReadoutForce() {
   nm.style.color = "";
   $("readoutDesc").textContent = "";
 }
-function pop(x, y, html, color, size) {
+function pop(x, y, html, color, size, layer) {
   const d = document.createElement("div");
   d.className = "pop"; d.innerHTML = html;
   d.style.left = x + "px"; d.style.top = y + "px";
   d.style.color = color || "#fff"; if (size) d.style.fontSize = size + "px";
-  fx().appendChild(d);
+  (layer || fx()).appendChild(d);
   const an = d.animate([
     { transform:"translate(-50%,-50%) scale(.7)", opacity:0 },
     { transform:"translate(-50%,-90%) scale(1.1)", opacity:1, offset:.25 },
@@ -1566,13 +1587,13 @@ function pop(x, y, html, color, size) {
   ], { duration: 1150, easing:"ease-out" });
   an.onfinish = function(){ d.remove(); };
 }
-function flashAt(x, y, color, size) {
+function flashAt(x, y, color, size, layer) {
   const d = document.createElement("div");
   d.className = "flash";
   d.style.left = x + "px"; d.style.top = y + "px";
   d.style.width = size + "px"; d.style.height = size + "px";
   d.style.background = "radial-gradient(circle, #ffffff 0%, " + color + " 42%, transparent 70%)";
-  fx().appendChild(d);
+  (layer || fx()).appendChild(d);
   const an = d.animate([{ transform:"translate(-50%,-50%) scale(.3)", opacity:1 },
                         { transform:"translate(-50%,-50%) scale(1.5)", opacity:0 }],
                        { duration: 380, easing:"ease-out" });
@@ -2381,14 +2402,45 @@ function tickDramatics(dt) {
     if (d.remaining <= 0) detonateDramatic(f);
   });
 }
+/* THE DETONATION TAKES THE STAGE (Jimmy's report, 2026-12-14:
+   "Post Special attack animations are the effect on bot or player
+   their are none"). The in-page show was verified landing on the
+   victim in the test rig — with the stage CLEAR. In live play a
+   cast / knockback film is up at fuse-zero most of the time (film
+   windows run 4.6–6s and both sides act every few seconds), the
+   portrait film covers the victim's stance, and on the phone the
+   playing video composites over the page layer the show played
+   in — so the whole show ran where it could not be seen. Two
+   moves fix it, together: (1) the show now plays in #detLayer,
+   the dedicated top layer that composites as one unit above every
+   in-play layer; (2) the stage is CLEARED for the show — any film
+   playing at fuse-zero is cut on the spot (its pending impact beat
+   fired first, so no gameplay is swallowed: a rival's fuse still
+   starts, a slide's follow-up still chains) and the clip player
+   stays dark until the show ends, so the victim's own crit-slide
+   film now FOLLOWS the full show instead of covering it. The
+   ending owns its staging: with the match over or a defeat
+   sequence running, no film is cut and no hold is set — the show
+   still plays, on the top layer. */
+function clearStageForDetonation(showSecs) {
+  if (S.over || S.defeat) return;
+  clipHoldUntil = Math.max(clipHoldUntil, S.gtime + showSecs);
+  if (!clipJob) return;
+  if (!clipJob.impacted) {
+    clipJob.impacted = true;
+    if (clipJob.cbs.onImpact) clipJob.cbs.onImpact();
+  }
+  endClipJob(); /* fires the cut film's onEnd; pumpClips is held, so nothing new starts over the show */
+}
 function detonateDramatic(f) {
   const d = f.dramatic;
   if (!d) return;
   f.dramatic = null;
   const foe = foeOf(f);
   humSync(); renderHUD();
+  clearStageForDetonation(f.key === "mage" ? 3.2 : 2.35); /* the show's full length: SKY FIRE ~3.2s, SKY SPIKES ~2.35s */
   const vc0 = centerOf(fighterEl(foe));
-  pop(vc0.x, vc0.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", DRAMATIC_COLORS[f.key], 23);
+  pop(vc0.x, vc0.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", DRAMATIC_COLORS[f.key], 23, $("detLayer"));
   /* The detonation show runs through the per-owner visual hook below —
      the caster's special-cast film is NOT replayed. The impact lands
      inside the hook (onImpact), and a detonation is still the most
@@ -2397,7 +2449,7 @@ function detonateDramatic(f) {
   const vc = centerOf(fighterEl(foe));
   detonationVisual(f, { x: vc.x, y: vc.y }, function() {
     if (f.key === "mage") sfx.fireDetonate(); else sfx.detonate(); /* his: the crystalline detonate boom; hers: the roaring fire boom */
-    flashAt(vc.x, vc.y, DRAMATIC_COLORS[f.key], 350);
+    flashAt(vc.x, vc.y, DRAMATIC_COLORS[f.key], 350, $("detLayer"));
     if (foe.hp > 0) {
       if (f.key === "mage") {
         const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, el: "Fire" });
@@ -2408,7 +2460,7 @@ function detonateDramatic(f) {
              washes it off like any other burn */
           foe.dot = { kind: SKY_FIRE_BURN.kind, per: SKY_FIRE_BURN.per, turns: SKY_FIRE_BURN.turns };
           foe.dotT = 0;
-          pop(vc.x, vc.y + 44, "BURNING!", DRAMATIC_COLORS[f.key], 17);
+          pop(vc.x, vc.y + 44, "BURNING!", DRAMATIC_COLORS[f.key], 17, $("detLayer"));
           renderHUD();
         }
       } else {
@@ -2442,7 +2494,15 @@ function detonateDramatic(f) {
    after fuse zero), with no decoder and no queue in its path —
    the same treatment SKY FIRE always had. The detonate film asset
    stays in the clip table, unplayed by this hook, against a future
-   re-shoot. */
+   re-shoot.
+   SECOND REPORT, same evening ("Post Special attack animations are
+   the effect on bot or player their are none"): in live play the
+   show still wasn't seen — a cast / knockback film is up at
+   fuse-zero most of the time and covered it. The show now plays in
+   #detLayer (a dedicated top layer, composited as one unit) and
+   detonateDramatic CLEARS the stage for it: the playing film is
+   cut with its beats preserved and the clip player holds dark
+   until the show ends — see clearStageForDetonation(). */
 function detonationVisual(f, pos, onImpact) {
   if (f.key === "mage") skyFireVisual(pos, onImpact);
   else skySpikesVisual(pos, onImpact);
@@ -2454,7 +2514,7 @@ function detEl(cls, x, y) {
   const d = document.createElement("div");
   d.className = "detfx " + cls;
   d.style.left = x + "px"; d.style.top = y + "px";
-  fx().appendChild(d);
+  $("detLayer").appendChild(d); /* the TOP layer — never the shared fx layer (see #detLayer) */
   return d;
 }
 function detAnim(el, frames, opts) {
@@ -2917,7 +2977,7 @@ function resumeStuckAnimations() {
     document.getAnimations().forEach(function(a){
       if (a.playState !== "paused") return;
       const t = a.effect && a.effect.target;
-      if (t && t.closest && t.closest("#stage, #fxLayer")) { try { a.play(); } catch(e) {} }
+      if (t && t.closest && t.closest("#stage, #fxLayer, #detLayer")) { try { a.play(); } catch(e) {} }
     });
   } catch(e) {}
 }
