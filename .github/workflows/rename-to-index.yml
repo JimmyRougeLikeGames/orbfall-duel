@@ -1,0 +1,19 @@
+name: Rename orbfall-duel.html to index.html
+on:
+  workflow_dispatch:
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html with the new build
+        run: |
+          if [ ! -f orbfall-duel.html ]; then echo "orbfall-duel.html not found"; exit 1; fi
+          mv orbfall-duel.html index.html
+          git config user.name "JimmyRougeLikeGames"
+          git config user.email "jamesreinajr@gmail.com"
+          git add -A
+          git commit -m "Replace index.html with the new Orbfall Duel build" || echo "nothing to commit"
+          git push
