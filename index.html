@@ -213,6 +213,11 @@
     background: radial-gradient(circle, var(--oc) 0%, transparent 62%); opacity: .38; }
   button.roworb { cursor: pointer; }
   button.roworb:active .rcore { transform: scale(.9); }
+  /* SWIPE DRAG — while the player drags a ready orb toward the
+     rival, the orb follows the finger (inline transform set by
+     the drag handlers) lifted above its stack mates */
+  .roworb.dragging { z-index: 6; cursor: grabbing; }
+  .roworb.dragging:active .rcore { transform: none; }
   .roworb.empty { pointer-events: none; }
   .roworb.empty .rcore { background: rgba(255,255,255,.05); box-shadow: none; border: 1.5px dashed rgba(255,255,255,.22); }
   .roworb.empty::after { opacity: 0; }
@@ -618,7 +623,7 @@
     <!-- ======================= CONTROL ZONE ======================= -->
     <div id="controlZone">
       <div id="toast"><div class="twho" id="toastWho"></div><div class="tname" id="toastName"></div><div class="tdesc" id="toastDesc"></div></div>
-      <div id="readout" class="resting"><div class="rwho" id="readoutWho"></div><div class="rname" id="readoutName">TAP AN ORB IN YOUR ROW TO CAST IT</div><div class="rdesc" id="readoutDesc"></div></div>
+      <div id="readout" class="resting"><div class="rwho" id="readoutWho"></div><div class="rname" id="readoutName">SWIPE AN ORB TOWARD YOUR RIVAL TO CAST IT</div><div class="rdesc" id="readoutDesc"></div></div>
       <div id="controls">
         <button id="specialBtn" type="button" disabled>SPECIAL<small>SKY SPIKES</small></button>
       </div>
@@ -653,7 +658,7 @@
     <div class="tally" id="tallyLine">WINS <b>0</b> · LOSSES <b>0</b> · DRAWS <b>0</b></div>
     <button id="soundBtn" type="button">SOUND: ON</button>
     <div class="musicCredit">'Goliath' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au</div>
-    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be pressed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Tap one of your orbs and it floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. Fill your special meter and unleash it: the spell is cast and a 1:00 countdown starts in the life strip above the caster — yours shows in your strip, the rival's in its strip — and when it hits zero the spell detonates on its target, even while the battle rages on. Nothing sits in the arena while it ticks. BlackJack's SKY SPIKES calls spikes of light swirling down from the sky onto the rival — one critical hit of 45, the heaviest single hit in the game. Sayj's SKY FIRE rains fire from the sky — a critical hit of 33 on impact, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off. First to zero health loses, or most health wins when the 7:00 clock runs out.</div>
+    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be grabbed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Swipe one of your orbs toward your rival to launch it — press it, drag it toward the other fighter and let it fly; a plain tap won't fire it, and a short or wrong-way drag settles back into place. A launched orb floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. Fill your special meter and unleash it: the spell is cast and a 1:00 countdown starts in the life strip above the caster — yours shows in your strip, the rival's in its strip — and when it hits zero the spell detonates on its target, even while the battle rages on. Nothing sits in the arena while it ticks. BlackJack's SKY SPIKES calls spikes of light swirling down from the sky onto the rival — one critical hit of 45, the heaviest single hit in the game. Sayj's SKY FIRE rains fire from the sky — a critical hit of 33 on impact, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off. First to zero health loses, or most health wins when the 7:00 clock runs out.</div>
   </div>
 
   <!-- ======================= END ======================= -->
@@ -1570,7 +1575,7 @@ function resetReadoutForce() {
   panel.classList.add("resting");
   $("readoutWho").textContent = "";
   const nm = $("readoutName");
-  nm.textContent = "TAP AN ORB IN YOUR ROW TO CAST IT";
+  nm.textContent = "SWIPE AN ORB TOWARD YOUR RIVAL TO CAST IT";
   nm.style.color = "";
   $("readoutDesc").textContent = "";
 }
@@ -1641,9 +1646,19 @@ function buildOrbRows() {
         el.addEventListener("pointerdown", function(ev) {
           ev.preventDefault();
           if (S.paused || S.over || S.screen !== "game") return;
-          if (mine) tapRowOrb(idx);
+          if (mine) startOrbDrag(idx, ev, el);
           else { const o = S.bot && S.bot.slots[idx]; if (o) showAbility(S.bot, o); }
         });
+        if (mine) {
+          el.addEventListener("pointermove", dragOrbMove);
+          el.addEventListener("pointerup", dragOrbEnd);
+          el.addEventListener("pointercancel", dragOrbEnd);
+          /* deliberately NO lostpointercapture end: capture can be
+             released early (element restyle, browser quirk) while the
+             finger is still down — pointerup / pointercancel are the
+             drag's true ends, and the window-level handlers below
+             keep tracking by pointerId either way */
+        }
       })(i);
     }
   });
@@ -1836,27 +1851,91 @@ function fmtClock(sec) {
   return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
 }
 
-/* ============================ PRESS TO USE ============================
-   The whole gesture is a tap on a row orb: the orb FLOATS from its
-   row slot to the fighter's fire-hand palm (~450ms one-shot), FLARES
-   there in a conjure glow — the palm glow flares in the orb's element
-   color and a second glow just above it brightens with it, the other
-   hand hovering over the fire hand (~450ms) — then it FLIES OFF and
-   resolves through the existing effect pipeline. The readout flashes
-   the orb's full info as it goes off. */
-function tapRowOrb(idx) {
+/* ============================ SWIPE TO USE ============================
+   The launch gesture is a SWIPE toward the rival (Jimmy's order):
+   pointer down on a ready row orb, drag it toward the other fighter,
+   and once the drag has travelled SWIPE_THRESHOLD px in the rival's
+   direction the orb launches — from there the existing flow takes
+   over unchanged: the orb FLOATS from its row slot to the fighter's
+   fire-hand palm (~450ms one-shot), FLARES there in a conjure glow —
+   the palm glow flares in the orb's element color and a second glow
+   just above it brightens with it, the other hand hovering over the
+   fire hand (~450ms) — then it FLIES OFF and resolves through the
+   existing effect pipeline. The readout flashes the orb's full info
+   as it goes off. Self orbs (heal / shield / buff) launch with the
+   same swipe and still resolve on the owner by type.
+   During the drag the orb follows the finger, so the swipe is
+   visible. A plain tap, a drag that stops short of the threshold,
+   or a drag the wrong way does NOT launch: released early, the orb
+   settles back into its slot behind the fighter. Forming (fizzling)
+   orbs cannot be grabbed — their buttons are disabled while forming
+   and the grab re-checks readiness — and the stun lock blocks the
+   grab exactly as it blocked the tap. The rival's direction is read
+   from the fighters' live positions at grab time, so the swipe
+   always points at the other fighter, whichever one the player
+   picked. The bot is untouched: it plays from its own orbs on its
+   own cadence. */
+const SWIPE_THRESHOLD = 40; /* px of travel toward the rival that launches */
+let orbDrag = null; /* { idx, orb, el, pointerId, startX, startY, dirX, dx, dy } */
+function startOrbDrag(idx, ev, el) {
   const me = S.player;
-  if (!me || me.using) return;
+  if (!me || me.using || orbDrag) return;
   const orb = me.slots[idx];
   if (!orb) return;
-  if (!orbReady(me, idx)) return; /* still fizzling in — a press now does nothing */
+  if (!orbReady(me, idx)) return; /* still fizzling in — it cannot be grabbed */
   if (me.stunned) {
     showToast("STUNNED", { name: "Stunned", desc: "You cannot use orbs while stunned — it wears off in a few seconds." }, "#d9b3ff");
     sfx.fizzle();
     return;
   }
-  useOrb(me, idx);
+  const from = centerOf(el);
+  const rivalC = centerOf(fighterEl(foeOf(me)));
+  orbDrag = { idx: idx, orb: orb, el: el, pointerId: ev.pointerId,
+    startX: ev.clientX, startY: ev.clientY,
+    dirX: rivalC.x >= from.x ? 1 : -1, dx: 0, dy: 0 };
+  el.classList.add("dragging");
+  try { el.setPointerCapture(ev.pointerId); } catch(e) {}
 }
+function dragOrbMove(ev) {
+  const d = orbDrag;
+  if (!d || ev.pointerId !== d.pointerId) return;
+  if (S.paused || S.over || S.screen !== "game" || S.player.slots[d.idx] !== d.orb) { endOrbDrag(false); return; }
+  d.dx = ev.clientX - d.startX;
+  d.dy = ev.clientY - d.startY;
+  d.el.style.transform = "translate(" + d.dx + "px," + d.dy + "px) scale(1.1)";
+  if (d.dx * d.dirX >= SWIPE_THRESHOLD) {
+    const idx = d.idx;
+    endOrbDrag(true);
+    useOrb(S.player, idx); /* the existing float / flare / flight flow takes over */
+  }
+}
+function dragOrbEnd(ev) {
+  if (!orbDrag || (ev && ev.pointerId !== undefined && ev.pointerId !== orbDrag.pointerId)) return;
+  endOrbDrag(false);
+}
+function endOrbDrag(launched) {
+  const d = orbDrag;
+  if (!d) return;
+  orbDrag = null;
+  d.el.classList.remove("dragging");
+  const fromT = "translate(" + d.dx + "px," + d.dy + "px) scale(1.1)";
+  d.el.style.transform = "";
+  if (!launched) {
+    /* settle back into the slot behind the fighter */
+    try {
+      d.el.animate([
+        { transform: fromT },
+        { transform: "translate(0px, 0px) scale(1)" }
+      ], { duration: 200, easing: "ease-out" });
+    } catch(e) {}
+  }
+}
+/* window-level drag tracking too: the handlers no-op unless a drag
+   is live, and this keeps the swipe tracked even where pointer
+   capture is unavailable */
+window.addEventListener("pointermove", dragOrbMove);
+window.addEventListener("pointerup", dragOrbEnd);
+window.addEventListener("pointercancel", dragOrbEnd);
 function useOrb(f, idx) {
   const orb = f.slots[idx];
   if (!orb || f.using || S.over || S.defeat) return; /* no new casts while the defeat sequence plays */
