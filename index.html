@@ -86,13 +86,16 @@
   /* ---------- ZONED BATTLE LAYOUT (the Champions pattern): the
      screen is three zones over the blurred world backdrop — a TOP
      ZONE (controls row + the two health strips stacked), a FILM
-     ZONE in the middle whose band stays 100% clear of interface,
-     and a CONTROL ZONE below it (toast, bot orb row, player orb
-     row, readout, SPECIAL). #stage is the flex column; the film
-     zone flexes to whatever space the two chrome zones leave, and
-     the scene box keeps its 3:2 geometry centered inside it —
-     shrinking gracefully on short viewports instead of ever
-     letting chrome overlap the band. ---------- */
+     ZONE in the middle, and a CONTROL ZONE below it (toast,
+     readout, SPECIAL). The two ORB ROWS ride at the TOP of the
+     film band, directly under the health strips, side by side —
+     the player's row over the left fighter, the bot's row over
+     the right fighter; everything below the rows on the film
+     stays 100% clear of interface. #stage is the flex column; the
+     film zone flexes to whatever space the two chrome zones
+     leave, and the scene box keeps its 3:2 geometry centered
+     inside it — shrinking gracefully on short viewports instead
+     of ever letting chrome overlap the band. ---------- */
   #topZone { position: relative; z-index: 38; flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px;
     padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 2px; }
   #ctrlRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -148,24 +151,30 @@
     border: 3px solid rgba(140,220,255,0); transition: border-color .3s, box-shadow .3s; }
   .anchor.shielded .shieldfx { border-color: rgba(140,220,255,.7);
     box-shadow: 0 0 26px rgba(120,200,255,.5), inset 0 0 26px rgba(120,200,255,.28); }
-  /* ---------- ORB ROWS — both rows live in the CONTROL ZONE
-     below the film band: the BOT's row is a compact display row
-     (smaller orbs, face-up as always), the PLAYER's row is the
-     full-size tappable one. Both rows are fully face-up:
-     element-colored orb + name label, so both arsenals can be
-     read. A new orb FIZZLES IN with a one-shot (~0.5s, unpressable
-     while forming), a used orb floats out with a one-shot; once an
-     orb is ready it has a quiet LIFE — a breathing elemental glow
-     and bubbles rising inside it (Jimmy's exception: six small
-     orbs, transform/opacity only). The only other continuous
-     motion in the game is the scene film. */
-  .orbRow { width: 100%; display: flex; gap: 6px; justify-content: center; }
-  .rowslot { width: 66px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  /* BOT row — compact: 34px orbs in narrower slots */
-  #rowR .rowslot { width: 52px; }
-  #rowR .roworb { width: 34px; height: 34px; }
-  #rowR .roworb .rcore { inset: 3px; }
-  #rowR .rowname { font-size: 7px; width: 76px; min-height: 9px; }
+  /* ---------- ORB ROWS — both rows ride at the TOP of the film
+     band inside #orbBand, directly under the health strips, side
+     by side: the PLAYER's row over the left fighter (full-size
+     tappable buttons), the BOT's row over the right fighter at
+     the SAME size, fully visible, display-only (its orbs are
+     divs, never buttons — tapping one only inspects it). Both
+     rows are fully face-up: element-colored orb + name label, so
+     both arsenals can be read. A new orb FIZZLES IN with a
+     one-shot (~0.5s, unpressable while forming), a used orb
+     floats out with a one-shot; once an orb is ready it has a
+     quiet LIFE — a breathing elemental glow and bubbles rising
+     inside it (Jimmy's exception: six small orbs, transform/
+     opacity only). The only other continuous motion in the game
+     is the scene film. */
+  #orbBand { position: absolute; top: 0; left: 0; right: 0; z-index: 8;
+    display: flex; padding: 8px 2px 0; pointer-events: none; }
+  .orbRow { width: 50%; display: flex; gap: 4px; justify-content: center; }
+  /* the rows lean toward center arena, so each row's middle orb
+     sits over its fighter (27% / 73% of the scene) and the wide
+     name labels on the outer slots stay inside the band's edges */
+  #orbBand #rowL { justify-content: flex-end; padding-right: 2px; }
+  #orbBand #rowR { justify-content: flex-start; padding-left: 2px; }
+  #orbBand .rowname { width: 84px; }
+  .rowslot { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .roworb { width: 46px; height: 46px; border-radius: 50%; position: relative; border: none; padding: 0;
     background: transparent; pointer-events: auto; flex: 0 0 auto; }
   .roworb .rcore { position: absolute; inset: 4px; border-radius: 50%;
@@ -406,8 +415,8 @@
   #toast .twho { font-size: 11px; letter-spacing: .18em; font-weight: 700; opacity: .75; }
 
   /* ---------- READOUT — the player's large tap-to-inspect window:
-     an in-flow panel in the control zone, between the player's
-     orb row and the SPECIAL button. FIXED height (sized for the
+     an in-flow panel in the control zone, between the toast slot
+     and the SPECIAL button. FIXED height (sized for the
      longest orb readout: who-line, name, three description lines)
      so a cast never grows the control zone, shifts the orb rows
      or shrinks the film band. Pointer-events: none — it can
@@ -485,8 +494,7 @@
   @media (max-width: 430px) {
     #specialBtn { min-width: 102px; font-size: 12px; }
     .roworb { width: 46px; height: 46px; }
-    #rowR .roworb { width: 34px; height: 34px; }
-    .rowslot { width: 58px; }
+    .rowslot { width: 56px; }
     .rowname { width: 88px; }
   }
   /* short viewports (Safari with its chrome showing, ~748px and
@@ -551,6 +559,13 @@
       </video>
       <div class="anchor" id="anchorL"><div class="shieldfx"></div></div>
       <div class="anchor" id="anchorR"><div class="shieldfx"></div></div>
+      <!-- ORB BAND — the two rows ride at the top of the film,
+           directly under the health strips: player's row over the
+           left fighter, bot's row over the right fighter -->
+      <div id="orbBand">
+        <div class="orbRow" id="rowL"></div>
+        <div class="orbRow right" id="rowR"></div>
+      </div>
     </div>
     <video id="vidClip" playsinline preload="auto"></video>
     </div><!-- /filmZone -->
@@ -558,8 +573,6 @@
     <!-- ======================= CONTROL ZONE ======================= -->
     <div id="controlZone">
       <div id="toast"><div class="twho" id="toastWho"></div><div class="tname" id="toastName"></div><div class="tdesc" id="toastDesc"></div></div>
-      <div class="orbRow right" id="rowR"></div>
-      <div class="orbRow" id="rowL"></div>
       <div id="readout" class="resting"><div class="rwho" id="readoutWho"></div><div class="rname" id="readoutName">TAP AN ORB IN YOUR ROW TO CAST IT</div><div class="rdesc" id="readoutDesc"></div></div>
       <div id="controls">
         <button id="specialBtn" type="button" disabled>SPECIAL<small>SKY SPIKES</small></button>
