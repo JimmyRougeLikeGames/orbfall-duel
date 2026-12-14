@@ -321,6 +321,11 @@
   .pop small { font-size: 14px; display: block; text-align: center; letter-spacing: .14em; }
   .dustcloud { position: absolute; border-radius: 50%; transform: translate(-50%,-50%);
     background: radial-gradient(circle, rgba(214,196,160,.75), rgba(214,196,160,0) 68%); }
+  /* the ground-level skid streak dragged behind a fighter sliding
+     on their back (startCritSlide): a low, wide smear of pale dust
+     at floor level, stretched along the slide's direction */
+  .skidstreak { position: absolute; height: 12px; border-radius: 50%; transform: translate(-50%,-50%);
+    background: linear-gradient(90deg, rgba(226,214,182,0), rgba(226,214,182,.55) 30%, rgba(226,214,182,.55) 70%, rgba(226,214,182,0)); }
   /* hand flare — a transient flame glow centred on a point: the
      in-hand conjure flare (fire-hand palm + the off-hand glow above
      it). One-shot WAAPI, self-removing. */
@@ -352,8 +357,12 @@
     background: radial-gradient(ellipse at 50% 60%, rgba(255,190,80,.5), rgba(255,90,20,.25) 55%, transparent 72%); }
   .burst { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, #cfeeff 30%, rgba(140,200,255,.35) 60%, transparent 72%); }
-  .debris { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 2px;
-    background: #d8ecff; box-shadow: 0 0 6px rgba(160,210,255,.85); }
+  /* light shards and dust motes, NOT rubble: small, pale, near-
+     weightless slivers of light that flutter and fade (Jimmy's
+     building knock is out — nothing in the detonation show may
+     read as brick chunks anymore) */
+  .debris { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 1px;
+    background: rgba(238,248,255,.92); box-shadow: 0 0 5px rgba(190,225,255,.8); }
   .groundburst { width: 84px; height: 52px; margin: -26px 0 0 -42px; border-radius: 50%;
     background: radial-gradient(ellipse, #fff3b0 0%, #ff9a2e 38%, rgba(255,60,10,.35) 65%, transparent 78%); }
   .firestreak { width: 7px; height: 52px; margin: -26px 0 0 -3.5px; border-radius: 50%;
@@ -1085,6 +1094,18 @@ const sfx = {
     for (let i = 0; i < 5; i++) noiseBurst(.05, .05, 1200 + Math.random() * 1200, .05 + Math.random() * .4, "bandpass");
     tone(70, .45, "sine", .15, .08, 34);
   },
+  /* GROUND SCREECH — the on-the-back skid's voice (Jimmy: "hit the
+     ground screeching on the back"): a harsh banded-noise screech
+     that starts loud and gritty and sags in pitch as the slide
+     bleeds speed, with a thin high squeal riding it and grit
+     crackle scattered through the slide's ~0.75s. Plays WITH
+     slide() — the thud is the body landing, this is the drag. */
+  screech: function(){
+    whoosh(.72, .13, 2600, 700, 0, 2.6);            /* the screech body, pitch sagging as speed dies */
+    noiseBurst(.7, .1, 1500, 0, "bandpass");        /* the grit bed under it */
+    tone(2350, .55, "sawtooth", .013, 0, 880);      /* a thin high squeal on top */
+    for (let i = 0; i < 6; i++) noiseBurst(.05, .045, 1800 + Math.random() * 1600, .04 + Math.random() * .55, "bandpass");
+  },
   /* VERDICTS — victory fanfare up, defeat sinks, draw two even chimes */
   verdict: function(result){
     if (result === "win") {
@@ -1292,39 +1313,47 @@ const FIGHTERS = {
 const CLIPS = {
   sword: {
     specialCast:"v-c2eb511634.mp4",
-    detonate:   "v-dca593382e.mp4",
-    knockback:  "v-4dc15fa5fc.mp4",
-    getup:      "v-5aaa9321de.mp4", /* the knockback fall reversed — his filmed rise out of the rubble */
-    ko:         "v-4dc15fa5fc.mp4", /* fallback - no dedicated KO clip yet */
+    detonate:   "v-dca593382e.mp4", /* unplayed, like the wall films below */
+    /* THE BUILDING KNOCK IS OUT (Jimmy, 2026-12-14): swordsman-
+       knockback.mp4 — BlackJack blasted INTO a brick wall, through
+       it, into the rubble — and swordsman-getup.mp4 (the same fall
+       reversed, rising out of the rubble) must NEVER play in any
+       path. Both assets stay on disk unplayed; no entry below may
+       point at them. His knockback / KO base is now his own
+       weaponless cast film, and the down-and-skid is staged as a
+       clip-layer treatment on it (see startCritSlide / getUp /
+       stageKnees): no filmed on-the-back fall exists for him —
+       that footage is owed to the 2026-12-17 re-films. */
+    knockback:  "v-c2eb511634.mp4", /* treatment base only — the fall itself is the clip-layer treatment */
+    getup:      null, /* no filmed rise — the rise is the treatment in getUp */
+    ko:         "v-c2eb511634.mp4", /* treatment base only — his KO fall is the dip treatment in stageKnees */
     victory:    "v-c2eb511634.mp4"    /* fallback - no dedicated victory clip yet */
   },
   mage: {
     specialCast:"v-e26293f686.mp4",
-    knockback:  "v-240f349657.mp4",  /* GAP - no mage knockback clip yet: her attack clip + slide treatment; she never falls in it, so her get-up is the recovery glide (see getUp) */
-    getup:      null,
-    ko:         "v-240f349657.mp4",  /* fallback - no dedicated KO clip yet */
+    knockback:  "v-240f349657.mp4",  /* treatment base only — she has NO down footage at all (she never leaves her feet in any film on disk); the fall is the clip-layer treatment, owed to the 2026-12-17 re-films */
+    getup:      null, /* no filmed rise — the rise is the treatment in getUp */
+    ko:         "v-240f349657.mp4",  /* treatment base only — her KO fall is the dip treatment in stageKnees */
     victory:    "v-e26293f686.mp4"  /* fallback - no dedicated victory clip yet */
   }
 };
 /* playback windows inside each clip: the effect resolves at the
    impact moment, then the stage settles back to the still scene.
    NO-WEAPONS TRIMS (2026-12-14, Jimmy's ruling — no weapon visible
-   anywhere): three clips were head-trimmed to their first fully
-   weaponless frame and every beat below re-keyed by the trimmed
-   amount, so the gameplay timing is unchanged — swordsman-special
-   −1.72s (frame 103: the broadsword's last frame out), swordsman-
-   knockback −1.0s (frame 60: hands empty), mage-attack −2.0s
-   (frame 120: the rapier blade gone). Windows that differ per
-   fighter carry Sword/Mage variants; clipTiming() picks the one
-   for the fighter whose clip is playing. */
+   anywhere): the clips that still play were head-trimmed to their
+   first fully weaponless frame and every beat below re-keyed by
+   the trimmed amount, so the gameplay timing is unchanged —
+   swordsman-special −1.72s (frame 103: the broadsword's last frame
+   out), mage-attack −2.0s (frame 120: the rapier blade gone).
+   Windows that differ per fighter carry Sword/Mage variants;
+   clipTiming() picks the one for the fighter whose clip is
+   playing. The knockdown / buckle / knees treatments pass their
+   own short inline windows — their beats are the treatments', not
+   the films'. The banned wall films' windows are gone with them. */
 const CLIP_TIMING = {
   specialCastSword:{ impact: 2.18, end: 4.28 }, /* was 3.9/6.0 before the 1.72s trim */
   specialCastMage: { impact: 3.9, end: 6.0 },
   detonate:   { impact: 3.2, end: 4.6 },
-  knockbackSword:{ impact: 3.3, end: 5.6 },  /* was 4.3/6.6 before the 1.0s trim */
-  knockbackMage: { impact: 2.3, end: 4.6 },  /* was 4.3/6.6 before the 2.0s trim */
-  getup:      { impact: 3.1, end: 3.15 },  /* the swordsman's reversed-fall rise, rebuilt from the trimmed knockback (3.15s) */
-  recover:    { impact: .15, end: 1.7 },   /* the mage's standing-pose recovery glide */
   koSword:    { impact: 3.3, end: 5.6 },
   koMage:     { impact: 2.3, end: 4.6 },
   victorySword:{ impact: 2.18, end: 3.68 }, /* was 3.9/5.4 before the 1.72s trim */
@@ -2021,7 +2050,12 @@ function dealDamage(att, def, amount, opts) {
   const hpBefore = def.hp;
   def.hp = Math.max(0, def.hp - amount);
   noteHpDrop(def, hpBefore); /* the below-half buckle watches every drop */
-  gainMeter(att, amount * .5);
+  /* opts.noMeter: the hit pays the ATTACKER no special-meter charge
+     (the special detonation passes it — Jimmy's "then it resets":
+     a detonated special leaves its caster at 0, not at the 22.5 /
+     16.5 the hit itself used to pay back). The victim's ordinary
+     damage-taken gain below is untouched. */
+  if (!opts.noMeter) gainMeter(att, amount * .5);
   gainMeter(def, amount * .65);
   /* BLUE reflect: the next landed hit returns a capped share of its
      damage to the attacker, once, then the mirror is spent. Raw
@@ -2053,17 +2087,14 @@ function dealDamage(att, def, amount, opts) {
    that fighter's knees buckle ONCE per match: a brief stagger, then
    they fight on. A single blow that takes them from above half
    straight to zero skips the buckle — the defeat sequence below
-   owns that fall. Staging, from the footage on disk:
-     BlackJack — since the 2026-12-14 no-weapons head-trim, his
-       fall film OPENS on the weaponless stagger: blasted, he reels
-       back on bent knees, hands empty, before he leaves his feet.
-       The buckle plays just that opening (~0.7s) and cuts back to
-       the scene while he is still upright.
-     Sayj — she has no fall footage at all (her borrowed film keeps
-       her standing throughout), so her buckle is a clip-layer
-       treatment: her film plays under a quick sinking dip — down
-       at the knees and back up, dust at her feet. The closest
-       honest staging until a filmed stagger exists; approximate. */
+   owns that fall. Staging, from the footage on disk: NEITHER
+   fighter has stagger footage (BlackJack's only fall film was
+   the building knock, banned 2026-12-14; Sayj has no fall
+   footage at all), so BOTH buckles are the same clip-layer
+   treatment: the fighter's own cast film plays under a quick
+   sinking dip — down at the knees and back up, dust at their
+   feet. The closest honest staging until a filmed stagger
+   exists; approximate, and owed to the 2026-12-17 re-films. */
 function noteHpDrop(f, before) {
   if (!f || f.buckled) return;
   const half = f.maxhp / 2;
@@ -2074,11 +2105,7 @@ function noteHpDrop(f, before) {
 }
 function stageBuckle(f) {
   if (S.over || S.defeat) return;
-  if (f.key === "sword") {
-    playClip(CLIPS.sword.knockback, { impact: 999, end: .7 }, {});
-    return;
-  }
-  playClip(CLIPS.mage.knockback, { impact: .06, end: .68 }, {
+  playClip(CLIPS[f.key].knockback, { impact: .06, end: .68 }, {
     onImpact: function() {
       const v = $("vidClip");
       try {
@@ -2126,89 +2153,123 @@ function skidTrail(x, y, dir) {
     })(i);
   }
 }
-/* CRIT FLOOR SLIDE (Jimmy's rule): there is NO building crash
-   anywhere in the game anymore. When a special detonation — the
-   game's critical hit — lands on a surviving victim, the victim
-   HITS THE FLOOR IN A DRAMATIC BACKWARDS SLIDE: their knockback
-   film plays with a slide treatment laid over it — the film is
-   thrown backwards away from the attacker in one fast skid while
-   dust bursts and a skid trail drag at the victim's feet — then
-   a short beat on the floor before the scene resumes. A surviving
-   victim gets back up (getUp); a crit that is the KO blow runs
-   through the defeat sequence instead — the slide plays, the
-   victim stays down, and the knees beat + name call follow. The
-   mage has no knockback clip yet, so hers is her attack clip with
-   the same slide treatment. */
+/* a skid streak: a pale dust smear stretched along the ground at
+   floor level behind a sliding fighter, fading as the slide dies */
+function skidStreak(x, y, dir) {
+  const st = document.createElement("div");
+  st.className = "skidstreak";
+  st.style.width = "190px";
+  st.style.left = (x + dir * 60) + "px"; st.style.top = y + "px";
+  fx().appendChild(st);
+  const sa = st.animate([
+    { transform: "translate(-50%,-50%) scaleX(.25)", opacity: 0 },
+    { transform: "translate(-50%,-50%) scaleX(.8)", opacity: .85, offset: .3 },
+    { transform: "translate(-50%,-50%) scaleX(1.15)", opacity: 0 }
+  ], { duration: 800, easing: "ease-out" });
+  sa.onfinish = function(){ st.remove(); };
+}
+/* CRIT KNOCKDOWN — ON THE BACK (Jimmy's staging, 2026-12-14:
+   "I want them player and bot to hit the ground screeching on the
+   back .. then get back up into the stance of the actual fight").
+   The building knock is GONE: swordsman-knockback.mp4 (blasted
+   into a brick wall, through it, into the rubble) and
+   swordsman-getup.mp4 (the rise out of that rubble) never play in
+   any path — see the CLIPS table. When a special detonation — the
+   game's critical hit — lands, the victim's knockdown runs as
+   Jimmy's sequence:
+     (a) knocked back and DOWN — the figure reclines hard toward
+         the ground, away from the attacker;
+     (b) the SLIDE — ~0.75s on their back along the ground, with
+         the ground SCREECH (sfx.screech over sfx.slide's landing
+         thud), dust dragged along the floor, a skid streak at
+         ground level and the stage shake;
+     (c) a short beat on the ground (~0.45s, as before);
+     (d) the RISE — the figure comes back up and settles INTO THE
+         FIGHTING STANCE, blending back to the living scene.
+   MATERIALS, honestly: there is NO filmed on-the-back fall or
+   get-up for either fighter anywhere on disk (checked the artifact
+   assets and ~/workspace/orbfall-clips/: BlackJack's only down
+   footage was the wall film, now banned; Sayj has no down footage
+   at all; swordsman-attack is a standing sword film, unusable and
+   weapon-bearing besides). So the down, the skid and the rise are
+   CLIP-LAYER TREATMENTS on each fighter's own non-building cast
+   film (the CLIPS knockback entry): the film's frame is reclined
+   to ground level, skidded, held, then rotated back upright into
+   stance. A genuinely filmed back-slide and get-up for both
+   fighters is owed to the 2026-12-17 re-films — this treatment is
+   the staging until then, not a substitute claimed as film.
+   A crit that is the KO blow runs through the defeat sequence
+   instead — the slide plays, the victim stays down, and the knees
+   beat + name call follow. */
+/* the down pose the slide ends in and the rise starts from — one
+   definition so the two treatments meet exactly */
+function downPose(dir) {
+  /* slid away from the attacker (dir), dropped to ground level and
+     reclined flat: the head end tips AWAY from the attacker, so
+     the rotation carries dir's sign */
+  return "translate(-50%,-50%) translate(" + (dir * 108) + "px,44px) rotate(" + (dir * 64) + "deg) scale(.94)";
+}
 function startCritSlide(att, def, cb) {
   const dir = def.side === "right" ? 1 : -1; /* away from the attacker */
   let slideAnim = null;
-  playClip(CLIPS[def.key].knockback, clipTiming("knockback", def.key), {
+  playClip(CLIPS[def.key].knockback, { impact: .12, end: 1.05 }, {
     onImpact: function() {
-      sfx.slide();
+      sfx.slide();   /* the body hits the ground... */
+      sfx.screech(); /* ...and drags, screeching, along it */
       const v = $("vidClip");
       try {
         slideAnim = v.animate([
-          { transform: "translate(-50%,-50%) translateX(0px)" },
-          { transform: "translate(-50%,-50%) translateX(" + (dir * 92) + "px)", offset: .55 },
-          { transform: "translate(-50%,-50%) translateX(" + (dir * 110) + "px)" }
+          { transform: "translate(-50%,-50%) translate(0px,0px) rotate(0deg) scale(1)" },
+          { transform: "translate(-50%,-50%) translate(" + (dir * 30) + "px,30px) rotate(" + (dir * 38) + "deg) scale(.97)", offset: .3 },
+          { transform: downPose(dir) }
         ], { duration: 750, easing: "cubic-bezier(.15,.7,.3,1)", fill: "forwards" });
       } catch(e) {}
       const c = centerOf(fighterEl(def));
       const feetY = c.y + c.r.height * .38;
       dustBurst(c.x, feetY, 1.15);
       skidTrail(c.x, feetY, dir);
+      skidStreak(c.x, feetY, dir);
       shakeStage(320, 3.5);
     },
     onEnd: function() {
-      /* a short beat on the floor — then the victim GETS BACK UP
-         (getUp below) and settles into their fighting pose before
-         play resumes. A fighter the crit KO'd never gets up: the
-         check below leaves them down for endMatch's ending. */
+      /* the short beat on the ground — then the victim GETS BACK
+         UP (getUp below) into the fighting stance before play
+         resumes. A fighter the crit KO'd never gets up: the check
+         below leaves them down for the defeat sequence. */
       schedule(.45, function() {
         if (S.over || def.hp <= 0) {
           if (slideAnim) { try { slideAnim.cancel(); } catch(e) {} slideAnim = null; }
           if (cb) cb();
           return;
         }
-        if (CLIPS[def.key].getup) {
-          /* filmed rise: cut to the get-up film (centered shot) */
-          if (slideAnim) { try { slideAnim.cancel(); } catch(e) {} slideAnim = null; }
-        }
-        getUp(def, cb);
+        getUp(def, cb, slideAnim);
       });
     }
   });
 }
 /* GET-UP — after the slide and the floor beat, the victim rises
-   back into their fighting pose; no hard cut from floor to
-   standing. Per fighter, from the footage that exists:
-     SWORDSMAN — a dedicated get-up film (v-5aaa9321de.mp4):
-       his knockback film ends with him lying in the rubble, so the
-       fall segment played in reverse IS his rise — he lifts out of
-       the rubble, flips back to his feet and lands in his standing
-       conjure pose, then the film blends back to the scene loop.
-     BATTLE MAGE — no filmed rise exists: her borrowed knockback
-       film never has her down (she stands and casts throughout),
-       so there is no fall to reverse. Her recovery is a glide: her
-       standing-pose film plays while the clip element glides back
-       from its slid position to center — she is knocked back,
-       plants her feet, and settles back into her fighting pose,
-       then blends to the scene loop. */
-function getUp(def, cb) {
-  const up = CLIPS[def.key].getup;
-  if (up) {
-    playClip(up, CLIP_TIMING.getup, { onEnd: function(){ if (cb) cb(); } });
-    return;
-  }
+   back INTO THE FIGHTING STANCE of the actual fight: the same
+   cast film plays while the clip frame rotates back up from the
+   down pose, travels home to center and settles upright, then
+   blends back to the scene loop. A treatment for BOTH fighters —
+   no filmed rise exists for either (BlackJack's was the rubble
+   film, now banned; Sayj never had one) — owed to the 2026-12-17
+   re-films, like the slide itself. */
+function getUp(def, cb, slideAnim) {
   const dir = def.side === "right" ? 1 : -1;
-  playClip(CLIPS[def.key].knockback, CLIP_TIMING.recover, {
+  playClip(CLIPS[def.key].knockback, { impact: .1, end: 1.5 }, {
     onImpact: function() {
+      /* the rise starts from exactly the pose the slide ended in:
+         the slide's held animation is cancelled only as this one
+         takes over from the same down pose, so there is no snap */
+      if (slideAnim) { try { slideAnim.cancel(); } catch(e) {} }
       const v = $("vidClip");
       try {
         v.animate([
-          { transform: "translate(-50%,-50%) translateX(" + (dir * 110) + "px)" },
-          { transform: "translate(-50%,-50%) translateX(0px)" }
-        ], { duration: 1100, easing: "cubic-bezier(.25,.7,.3,1)", fill: "forwards" });
+          { transform: downPose(dir) },
+          { transform: "translate(-50%,-50%) translate(" + (dir * 52) + "px,20px) rotate(" + (dir * 26) + "deg) scale(.98)", offset: .55 },
+          { transform: "translate(-50%,-50%) translate(0px,0px) rotate(0deg) scale(1)" }
+        ], { duration: 1150, easing: "cubic-bezier(.25,.7,.3,1)", fill: "forwards" });
       } catch(e) {}
     },
     onEnd: function(){ if (cb) cb(); }
@@ -2522,16 +2583,23 @@ function detonateDramatic(f) {
   pop(vc0.x, vc0.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", DRAMATIC_COLORS[f.key], 23, $("detLayer"));
   /* The detonation show runs through the per-owner visual hook below —
      the caster's special-cast film is NOT replayed. The impact lands
-     inside the hook (onImpact), and a detonation is still the most
-     powerful hit of all: a surviving victim hits the floor in a
-     backwards slide (startCritSlide). */
+     inside the hook (onImpact) AT t=0 of the show, and a detonation
+     is still the most powerful hit of all: a surviving victim hits
+     the floor in a backwards slide (startCritSlide).
+     THE RESET (Jimmy: "then it resets"): the caster's meter is 0
+     here — fireSpecial zeroed it and gainMeter stayed locked while
+     the fuse ticked — and the detonation's own dealDamage calls
+     pass noMeter, so the hit pays the caster NOTHING back. The
+     strip readout falls back to the 0% charge display and the
+     SPECIAL button to "SPECIAL 0%" on the renderHUD below, and the
+     meter refills from scratch through ordinary play. */
   const vc = centerOf(fighterEl(foe));
   detonationVisual(f, { x: vc.x, y: vc.y }, function() {
     if (f.key === "mage") sfx.fireDetonate(); else sfx.detonate(); /* his: the crystalline detonate boom; hers: the roaring fire boom */
     flashAt(vc.x, vc.y, DRAMATIC_COLORS[f.key], 350, $("detLayer"));
     if (foe.hp > 0) {
       if (f.key === "mage") {
-        const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, el: "Fire" });
+        const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, el: "Fire" });
         if (dealt > 0 && foe.hp > 0) {
           /* the sky fire sets the victim burning — the ordinary dot
              system, so it ticks on game time (PAUSE freezes it), shows
@@ -2543,7 +2611,7 @@ function detonateDramatic(f) {
           renderHUD();
         }
       } else {
-        dealDamage(f, foe, DRAMATIC_DAMAGE, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, el: "Light" });
+        dealDamage(f, foe, DRAMATIC_DAMAGE, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, el: "Light" });
       }
     }
     afterDetonation(f, foe);
@@ -2551,11 +2619,16 @@ function detonateDramatic(f) {
 }
 /* ================= DETONATION VISUAL HOOK (per owner) =================
    detonationVisual(f, pos, onImpact) plays the owner's detonation show
-   at the victim's position (pos) and calls onImpact at the instant the
-   hit lands. BOTH shows are the in-page one-shot effects (WAAPI,
-   transform/opacity, self-removing — gold PAUSE freezes them with the
-   game's other one-shots, and onImpact is scheduled on game time so
-   PAUSE freezes the hit too).
+   at the victim's position (pos) and calls onImpact AT t=0 of the
+   show — synchronously, in the same game tick the fuse crossed zero
+   (Jimmy's ruling, 2026-12-14: "Countdown stays — hit lands the
+   instant it reaches zero"). There is no scheduled delay between
+   fuse zero and the hit anymore: the boom, the impact flash, the
+   damage, the stamp, SKY FIRE's burn application and
+   afterDetonation all run at zero; the shows then play out as
+   fallout. BOTH shows are the in-page one-shot effects (WAAPI,
+   transform/opacity, self-removing — gold PAUSE freezes them with
+   the game's other one-shots).
    WHY NO FILM FOR SKY SPIKES ANYMORE (Jimmy's report, 2026-12-14:
    "Why don't I see the special effecting each other"): the detonation
    used to play the filmed swordsman-detonate clip through the shared
@@ -2569,8 +2642,8 @@ function detonateDramatic(f) {
    (3) On Jimmy's iPhone the clip is a second video decode, the
    failure mode that has repeatedly left clips unpainted in this
    game while their game-time beats fired invisibly. The in-page
-   spikes show lands ON the victim, on schedule (~1.3 game-seconds
-   after fuse zero), with no decoder and no queue in its path —
+   spikes show lands ON the victim, at fuse zero itself, with no
+   decoder and no queue in its path —
    the same treatment SKY FIRE always had. The detonate film asset
    stays in the clip table, unplayed by this hook, against a future
    re-shoot.
@@ -2614,7 +2687,8 @@ function shakeStage(dur, mag) {
   frames.push({ transform: "translate(-50%,-50%)" });
   box.animate(frames, { duration: dur, easing: "ease-out" });
 }
-/* a light burst + flying debris at a ground point (spike impacts) */
+/* a light burst + fluttering light shards at a ground point
+   (spike impacts) — shards and dust only, never rubble chunks */
 function spikeImpactAt(x, y) {
   for (let i = 0; i < 2; i++) {
     const b = detEl("burst", x + rnd(-14, 14), y + rnd(-8, 8));
@@ -2623,24 +2697,26 @@ function spikeImpactAt(x, y) {
       { transform: "translate(0,0) scale(" + rnd(1.2, 1.7) + ")", opacity: 0 }
     ], { duration: rnd(380, 520), easing: "ease-out" });
   }
-  for (let i = 0; i < 3; i++) {
-    const d = detEl("debris", x + rnd(-10, 10), y);
-    const dx = rnd(-46, 46), peak = rnd(-52, -26), drop = rnd(16, 44);
+  for (let i = 0; i < 2; i++) {
+    const d = detEl("debris", x + rnd(-8, 8), y);
+    const dx = rnd(-30, 30), peak = rnd(-38, -18), drop = rnd(8, 24);
     detAnim(d, [
-      { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
-      { transform: "translate(" + (dx * .6) + "px," + peak + "px) rotate(" + rnd(90, 260) + "deg)", opacity: 1, offset: .45 },
+      { transform: "translate(0,0) rotate(0deg)", opacity: .9 },
+      { transform: "translate(" + (dx * .6) + "px," + peak + "px) rotate(" + rnd(90, 260) + "deg)", opacity: .8, offset: .45 },
       { transform: "translate(" + dx + "px," + drop + "px) rotate(" + rnd(200, 420) + "deg)", opacity: 0 }
     ], { duration: rnd(480, 680), easing: "cubic-bezier(.3,.6,.6,1)" });
   }
 }
-/* SKY SPIKES — the sky over the victim FILLS with light: a glow
-   spreads, then 36 spikes gather and circle in a vortex above the
-   victim for ~1s before plunging in THREE WAVES onto their whole
-   stance, each wave bursting light and debris on impact while the
-   arena shakes. The 45 lands with the first wave (~1.32s in); the
-   whole show runs ~2.35s, sky to ground, dominating the victim's
-   half of the arena. ~36 spike nodes + 1 glow + ~30 burst/debris
-   nodes staggered across the waves. */
+/* SKY SPIKES — the sky over the victim FILLS with light: the
+   vortex is ALREADY gathered as the countdown ends, and wave one
+   PLUNGES AND LANDS AT t=0 of the show (Jimmy's ruling: the hit
+   lands the instant the fuse reaches zero — no gather-then-strike
+   delay). Waves two and three follow on the old cadence; the show
+   keeps running as fallout for ~2.35s total while the arena
+   shakes. The 45 lands WITH wave one, at t=0: onImpact is called
+   synchronously below, in the same game tick the fuse crossed
+   zero. ~36 spike nodes + 1 glow + burst/shard nodes staggered
+   across the waves. */
 function skySpikesVisual(pos, onImpact) {
   const glow = detEl("skyglow spikes", pos.x, pos.y - 118);
   detAnim(glow, [
@@ -2654,8 +2730,8 @@ function skySpikesVisual(pos, onImpact) {
     const s = detEl("spike", pos.x, pos.y);
     s.style.setProperty("--sc", DRAMATIC_COLORS.sword);
     const wave = i % 3;
-    const plungeStart = .43 + wave * .11;      /* swirl ends, this wave dives */
-    const plungeEnd = plungeStart + .13;       /* the dive itself */
+    const plungeStart = Math.max(.004, wave * .11); /* the vortex is gathered — wave one dives at once */
+    const plungeEnd = plungeStart + (wave === 0 ? .05 : .13); /* wave one's dive is a strike, not a fall: it lands with the t=0 bursts */
     const ang = (i / N) * Math.PI * 2 + rnd(-.25, .25);
     const rad = rnd(62, 128);
     const sx = Math.cos(ang) * rad, sy = -122 + Math.sin(ang) * rad * .38;
@@ -2670,24 +2746,34 @@ function skySpikesVisual(pos, onImpact) {
       { transform: "translate(" + ex + "px," + (ey + 14) + "px) rotate(" + tilt + "deg) scale(.35)", opacity: 0 }
     ], { duration: DUR, easing: "cubic-bezier(.45,.05,.55,1)" });
   }
-  /* each wave's landing: bursts, debris and the arena shake, on
-     game time like the impact itself */
-  [.56, .67, .78].forEach(function(frac, w) {
+  /* each wave's landing: bursts, light shards and the arena shake.
+     Wave one lands AT t=0 — fired synchronously, right here, in
+     the same game tick as the fuse crossing zero; waves two and
+     three follow on game time like everything else. */
+  for (let k = 0; k < 4; k++) spikeImpactAt(pos.x + rnd(-80, 80), pos.y + rnd(58, 104));
+  shakeStage(520, 7);
+  [.24, .35].forEach(function(frac) { /* waves two and three land at their plunge-end fractions */
     schedule(frac * DUR / 1000, function() {
       for (let k = 0; k < 4; k++) spikeImpactAt(pos.x + rnd(-80, 80), pos.y + rnd(58, 104));
-      shakeStage(w === 0 ? 520 : 380, w === 0 ? 7 : 4.5);
+      shakeStage(380, 4.5);
     });
   });
-  schedule(.56 * DUR / 1000, onImpact); /* the 45 lands with wave one */
+  onImpact(); /* the 45 lands with wave one — AT fuse zero, no delay */
 }
 /* SKY FIRE — a FIRESTORM: the sky over the victim's half ignites
-   (a burning glow spreads across the top), then fire rains across
-   their WHOLE stance for ~3s — 46 fireballs and streaks in a
-   sustained storm, explosions bursting at ground level the whole
-   time, the victim silhouetted in a flame aura — and the ordinary
-   4s burn DoT carries on after the storm. The 33 lands as the rain
-   strikes (~0.6s in). ~46 rain nodes + ~21 ground bursts + glow
-   and aura, staggered so only a fraction are alive at once. */
+   (a burning glow spreads across the top) and the first fireballs
+   and ground bursts STRIKE AT t=0 of the show (Jimmy's ruling:
+   the hit lands the instant the fuse reaches zero — the old
+   300ms+ delay before anything hit is gone). The rain keeps
+   falling across their WHOLE stance for ~3.2s — 46 fireballs and
+   streaks in a sustained storm, explosions bursting at ground
+   level the whole time, the victim silhouetted in a flame aura —
+   and the ordinary 4s burn DoT carries on after the storm. The 33
+   lands AT t=0: onImpact is called synchronously below, in the
+   same game tick the fuse crossed zero, and the burn is applied
+   at that same impact, ticking on its existing schedule from
+   there. ~46 rain nodes + ~21 ground bursts + glow and aura,
+   staggered so only a fraction are alive at once. */
 function skyFireVisual(pos, onImpact) {
   const glow = detEl("skyglow fire", pos.x, pos.y - 118);
   detAnim(glow, [
@@ -2714,23 +2800,24 @@ function skyFireVisual(pos, onImpact) {
       { transform: "translate(" + (sx + (ex - sx) * .3) + "px," + (sy + (ey - sy) * .3) + "px) scale(1.05)", opacity: 1, offset: .25 },
       { transform: "translate(" + ex + "px," + ey + "px) scale(1.1)", opacity: 1, offset: .9 },
       { transform: "translate(" + ex + "px," + (ey + 9) + "px) scale(.5)", opacity: 0 }
-    ], { duration: rnd(400, 620), delay: 300 + i * 54, easing: "cubic-bezier(.5,.2,.7,1)" });
+    ], { duration: i < 6 ? rnd(300, 420) : rnd(400, 620), delay: i * 54, easing: "cubic-bezier(.5,.2,.7,1)" });
   }
-  /* ground explosions keep bursting under the victim for the
-     whole storm, spawned on game time */
-  for (let k = 0; k < 7; k++) {
-    schedule(.7 + k * .38, function() {
-      for (let j = 0; j < 3; j++) {
-        const g = detEl("groundburst", pos.x + rnd(-98, 98), pos.y + rnd(86, 112));
-        detAnim(g, [
-          { transform: "translate(0,0) scale(.45)", opacity: .95 },
-          { transform: "translate(0,-6px) scale(" + rnd(1.25, 1.6) + ")", opacity: 0 }
-        ], { duration: rnd(420, 560), easing: "ease-out" });
-      }
-      if (k === 0) shakeStage(300, 3);
-    });
+  /* ground explosions burst under the victim for the whole storm:
+     the FIRST group strikes at t=0, synchronously with the hit;
+     the rest follow on game time */
+  function groundBursts(first) {
+    for (let j = 0; j < 3; j++) {
+      const g = detEl("groundburst", pos.x + rnd(-98, 98), pos.y + rnd(86, 112));
+      detAnim(g, [
+        { transform: "translate(0,0) scale(.45)", opacity: .95 },
+        { transform: "translate(0,-6px) scale(" + rnd(1.25, 1.6) + ")", opacity: 0 }
+      ], { duration: rnd(420, 560), easing: "ease-out" });
+    }
+    if (first) shakeStage(300, 3);
   }
-  schedule(.6, onImpact); /* the 33 lands as the rain strikes */
+  groundBursts(true);
+  for (let k = 1; k < 7; k++) schedule(k * .38, function() { groundBursts(false); });
+  onImpact(); /* the 33 (and the burn) land AT fuse zero, no delay */
 }
 function afterDetonation(f, foe) {
   /* a surviving victim of the crit hits the floor in a backwards
@@ -2852,13 +2939,12 @@ function botTick() {
         crit floor slide plays first (the victim slides and stays
         down — a KO'd fighter never gets up).
      2. The defeated fighter drops to their knees and STAYS there
-        (stageKnees): BlackJack's fall film runs from its ground
-        impact into the rubble and holds on his slumped, knees-bent
-        frame in it; Sayj — who has no fall film at all — sinks
-        under a dip treatment on her cast film and holds there.
-        Approximate for Sayj, and BlackJack's hold is a slumped
-        knees-bent frame rather than an upright kneel: no true
-        kneeling footage exists on disk for either fighter.
+        (stageKnees): BOTH fighters sink under a dip treatment on
+        their own cast film and hold there — BlackJack's old
+        staging (a slumped frame from the building-knock film's
+        rubble) is out with that film, banned 2026-12-14.
+        Approximate for both: no true kneeling footage exists on
+        disk for either fighter; owed to the 2026-12-17 re-films.
      3. A full 2.0 seconds of GAME time pass on the knees — the
         whole sequence runs on clip game-time beats, so gold PAUSE
         freezes the beat like everything else.
@@ -2907,22 +2993,15 @@ function playDefeatVoice(key) {
 }
 let kneesDipAnim = null;
 function stageKnees(loser, done) {
-  if (loser.key === "sword") {
-    /* his fall film, opened at the ground impact (3.4s into the
-       trimmed film — 4.4s before the 1.0s no-weapons head-trim):
-       he slams down and slides into the rubble, then the film
-       FREEZES on the slumped knees-bent frame (5.9s trimmed /
-       6.9s original) for the 2.0s beat */
-    playClip(CLIPS.sword.ko, { impact: 2.3, end: 4.3 }, {
-      onImpact: function(){ freezeClipAt(5.9); },
-      onEnd: function(){ done(); }
-    }, { seekTo: 3.4 });
-    return;
-  }
-  /* Sayj: her cast film plays while a dip treatment sinks her to
-     her knees over .55s; the film then freezes under the held dip
-     for the 2.0s beat, dust bursting at her feet as she drops */
-  playClip(CLIPS.mage.ko, { impact: .55, end: 2.55 }, {
+  /* BOTH fighters, treatment-based (the building knock is out —
+     BlackJack's old staging froze a slumped frame from the wall
+     film's rubble; that film never plays now): the loser's own
+     cast film plays while a dip treatment sinks them to their
+     knees over .55s; the film then freezes under the held dip for
+     the 2.0s beat, dust bursting at their feet as they drop. No
+     true kneeling footage exists on disk for either fighter —
+     owed to the 2026-12-17 re-films. */
+  playClip(CLIPS[loser.key].ko, { impact: .55, end: 2.55 }, {
     onImpact: function() {
       const v = $("vidClip");
       try {
@@ -3015,10 +3094,11 @@ function endMatch() {
   const byKO = p.hp <= 0 || b.hp <= 0;
   S.defeat = null; /* a defeat sequence, if one was running, has run its course */
   /* no dedicated KO / victory films yet - the clip table's fallbacks play:
-     the loser goes down on their knockback film, the winner raises their
-     special-cast film, then the verdict lands. A depletion KO arrives
-     here already staged by the defeat sequence (knees + name call), so
-     its fall film is NOT replayed — the verdict simply follows. */
+     the loser goes down on their cast film (the treatment base), the
+     winner raises their special-cast film, then the verdict lands. A
+     depletion KO arrives here already staged by the defeat sequence
+     (knees + name call), so its fall film is NOT replayed — the
+     verdict simply follows. */
   let verdictDelay = 1.15;
   if (byKO) {
     const loser = (p.hp <= 0 && b.hp <= 0) ? null : (p.hp <= 0 ? p : b);
@@ -3233,7 +3313,11 @@ function resolveMediaURL(u) {
    resolver's cache), because Safari cannot play the data: URI itself
    when pumpClips() later assigns it. */
 (function warmClips(){
-  const urls = [CLIPS.sword.specialCast, CLIPS.mage.specialCast, CLIPS.sword.knockback, CLIPS.mage.knockback, CLIPS.sword.detonate, CLIPS.sword.getup, VOICE_SRC.sword, VOICE_SRC.mage, MUSIC_SRC];
+  /* only films that actually play are warmed — the banned wall
+     films (swordsman-knockback / swordsman-getup) are NOT in this
+     list and never load; the detonate film stays warmed as before,
+     unplayed, against a future re-shoot */
+  const urls = [CLIPS.sword.specialCast, CLIPS.mage.specialCast, CLIPS.sword.knockback, CLIPS.mage.knockback, CLIPS.sword.detonate, VOICE_SRC.sword, VOICE_SRC.mage, MUSIC_SRC].filter(Boolean);
   urls.forEach(function(u){
     if (isDataURL(u)) { resolveMediaURL(u).catch(function(){}); return; }
     try { fetch(u).then(function(r){ return r.arrayBuffer(); }).catch(function(){}); } catch(e) {}
