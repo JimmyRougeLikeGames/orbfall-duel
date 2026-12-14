@@ -321,11 +321,6 @@
   .pop small { font-size: 14px; display: block; text-align: center; letter-spacing: .14em; }
   .dustcloud { position: absolute; border-radius: 50%; transform: translate(-50%,-50%);
     background: radial-gradient(circle, rgba(214,196,160,.75), rgba(214,196,160,0) 68%); }
-  /* the ground-level skid streak dragged behind a fighter sliding
-     on their back (startCritSlide): a low, wide smear of pale dust
-     at floor level, stretched along the slide's direction */
-  .skidstreak { position: absolute; height: 12px; border-radius: 50%; transform: translate(-50%,-50%);
-    background: linear-gradient(90deg, rgba(226,214,182,0), rgba(226,214,182,.55) 30%, rgba(226,214,182,.55) 70%, rgba(226,214,182,0)); }
   /* hand flare — a transient flame glow centred on a point: the
      in-hand conjure flare (fire-hand palm + the off-hand glow above
      it). One-shot WAAPI, self-removing. */
@@ -1097,25 +1092,6 @@ const sfx = {
     for (let i = 0; i < 7; i++) noiseBurst(.06, .06, 2400 + Math.random() * 1800, .1 + Math.random() * .7, "highpass");
     tone(130, .5, "triangle", .07, .02, 55);
   },
-  /* CRIT FLOOR SLIDE — a scraping skid: grit dragged across stone,
-     settling into a low body thud as the victim hits the floor */
-  slide: function(){
-    noiseBurst(.55, .16, 750);
-    for (let i = 0; i < 5; i++) noiseBurst(.05, .05, 1200 + Math.random() * 1200, .05 + Math.random() * .4, "bandpass");
-    tone(70, .45, "sine", .15, .08, 34);
-  },
-  /* GROUND SCREECH — the on-the-back skid's voice (Jimmy: "hit the
-     ground screeching on the back"): a harsh banded-noise screech
-     that starts loud and gritty and sags in pitch as the slide
-     bleeds speed, with a thin high squeal riding it and grit
-     crackle scattered through the slide's ~0.75s. Plays WITH
-     slide() — the thud is the body landing, this is the drag. */
-  screech: function(){
-    whoosh(.72, .13, 2600, 700, 0, 2.6);            /* the screech body, pitch sagging as speed dies */
-    noiseBurst(.7, .1, 1500, 0, "bandpass");        /* the grit bed under it */
-    tone(2350, .55, "sawtooth", .013, 0, 880);      /* a thin high squeal on top */
-    for (let i = 0; i < 6; i++) noiseBurst(.05, .045, 1800 + Math.random() * 1600, .04 + Math.random() * .55, "bandpass");
-  },
   /* VERDICTS — victory fanfare up, defeat sinks, draw two even chimes */
   verdict: function(result){
     if (result === "win") {
@@ -1349,10 +1325,12 @@ const FIGHTERS = {
    The battle stage is the living-scene film — both fighters in battle
    stances, far apart, one hand waving. Orb fires are animated by the
    ORB itself, and the fighters hold their ground in the film.
-   A filmed clip plays ONLY when a fighter truly animates - a special
-   cast - or is moved by force: a crit floor slide, a KO, a victory.
-   The old attack clips are no longer loaded or played (the mage's
-   slide still borrows her attack film, as flagged). */
+   A filmed clip plays ONLY as the staging base for the sinking
+   dips (the below-half buckle, the KO knees hold) and the victory
+   pose. The old attack clips are no longer loaded or played, the
+   special cast films no longer play at cast time, and the crit
+   slide / get-up treatment that once borrowed these bases was cut
+   whole by Jimmy's order (2026-12-14 evening). */
 const CLIPS = {
   sword: {
     specialCast:"v-c2eb511634.mp4",
@@ -1363,19 +1341,19 @@ const CLIPS = {
        reversed, rising out of the rubble) must NEVER play in any
        path. Both assets stay on disk unplayed; no entry below may
        point at them. His knockback / KO base is now his own
-       weaponless cast film, and the down-and-skid is staged as a
-       clip-layer treatment on it (see startCritSlide / getUp /
-       stageKnees): no filmed on-the-back fall exists for him —
-       that footage is owed to the 2026-12-17 re-films. */
-    knockback:  "v-c2eb511634.mp4", /* treatment base only — the fall itself is the clip-layer treatment */
-    getup:      null, /* no filmed rise — the rise is the treatment in getUp */
+       weaponless cast film, and the buckle / knees sinking dips
+       stage on it (see stageBuckle / stageKnees): no filmed fall
+       exists for him — that footage is owed to the 2026-12-17
+       re-films. */
+    knockback:  "v-c2eb511634.mp4", /* dip base only — the buckle and knees sinking dips stage on it */
+    getup:      null, /* no filmed rise exists; the get-up treatment was cut whole with the slide (Jimmy, 2026-12-14 evening) */
     ko:         "v-c2eb511634.mp4", /* treatment base only — his KO fall is the dip treatment in stageKnees */
     victory:    "v-c2eb511634.mp4"    /* fallback - no dedicated victory clip yet */
   },
   mage: {
     specialCast:"v-e26293f686.mp4",
-    knockback:  "v-240f349657.mp4",  /* treatment base only — she has NO down footage at all (she never leaves her feet in any film on disk); the fall is the clip-layer treatment, owed to the 2026-12-17 re-films */
-    getup:      null, /* no filmed rise — the rise is the treatment in getUp */
+    knockback:  "v-240f349657.mp4",  /* dip base only — she has NO down footage at all (she never leaves her feet in any film on disk); the buckle and knees sinking dips stage on this base, and filmed falls are owed to the 2026-12-17 re-films */
+    getup:      null, /* no filmed rise exists; the get-up treatment was cut whole with the slide (Jimmy, 2026-12-14 evening) */
     ko:         "v-240f349657.mp4",  /* treatment base only — her KO fall is the dip treatment in stageKnees */
     victory:    "v-e26293f686.mp4"  /* fallback - no dedicated victory clip yet */
   }
@@ -1390,7 +1368,7 @@ const CLIPS = {
    out), mage-attack −2.0s (frame 120: the rapier blade gone).
    Windows that differ per fighter carry Sword/Mage variants;
    clipTiming() picks the one for the fighter whose clip is
-   playing. The knockdown / buckle / knees treatments pass their
+   playing. The buckle / knees dip treatments pass their
    own short inline windows — their beats are the treatments', not
    the films'. The banned wall films' windows are gone with them. */
 const CLIP_TIMING = {
@@ -2198,138 +2176,26 @@ function dustBurst(x, y, scale) {
                            { duration: 1000, easing:"ease-out" });
   ca.onfinish = function(){ cloud.remove(); };
 }
-/* a skid trail: dust puffs dragged along the ground behind a
-   sliding fighter, staggered on game time so PAUSE freezes them */
-function skidTrail(x, y, dir) {
-  for (let i = 0; i < 4; i++) {
-    (function(n){
-      schedule(n * .09, function(){ dustBurst(x + dir * n * 26, y, .65 + n * .16); });
-    })(i);
-  }
-}
-/* a skid streak: a pale dust smear stretched along the ground at
-   floor level behind a sliding fighter, fading as the slide dies */
-function skidStreak(x, y, dir) {
-  const st = document.createElement("div");
-  st.className = "skidstreak";
-  st.style.width = "190px";
-  st.style.left = (x + dir * 60) + "px"; st.style.top = y + "px";
-  fx().appendChild(st);
-  const sa = st.animate([
-    { transform: "translate(-50%,-50%) scaleX(.25)", opacity: 0 },
-    { transform: "translate(-50%,-50%) scaleX(.8)", opacity: .85, offset: .3 },
-    { transform: "translate(-50%,-50%) scaleX(1.15)", opacity: 0 }
-  ], { duration: 800, easing: "ease-out" });
-  sa.onfinish = function(){ st.remove(); };
-}
-/* CRIT KNOCKDOWN — ON THE BACK (Jimmy's staging, 2026-12-14:
-   "I want them player and bot to hit the ground screeching on the
-   back .. then get back up into the stance of the actual fight").
-   The building knock is GONE: swordsman-knockback.mp4 (blasted
-   into a brick wall, through it, into the rubble) and
-   swordsman-getup.mp4 (the rise out of that rubble) never play in
-   any path — see the CLIPS table. When a special detonation — the
-   game's critical hit — lands, the victim's knockdown runs as
-   Jimmy's sequence:
-     (a) knocked back and DOWN — the figure reclines hard toward
-         the ground, away from the attacker;
-     (b) the SLIDE — ~0.75s on their back along the ground, with
-         the ground SCREECH (sfx.screech over sfx.slide's landing
-         thud), dust dragged along the floor, a skid streak at
-         ground level and the stage shake;
-     (c) a short beat on the ground (~0.45s, as before);
-     (d) the RISE — the figure comes back up and settles INTO THE
-         FIGHTING STANCE, blending back to the living scene.
-   MATERIALS, honestly: there is NO filmed on-the-back fall or
-   get-up for either fighter anywhere on disk (checked the artifact
-   assets and ~/workspace/orbfall-clips/: BlackJack's only down
-   footage was the wall film, now banned; Sayj has no down footage
-   at all; swordsman-attack is a standing sword film, unusable and
-   weapon-bearing besides). So the down, the skid and the rise are
-   CLIP-LAYER TREATMENTS on each fighter's own non-building cast
-   film (the CLIPS knockback entry): the film's frame is reclined
-   to ground level, skidded, held, then rotated back upright into
-   stance. A genuinely filmed back-slide and get-up for both
-   fighters is owed to the 2026-12-17 re-films — this treatment is
-   the staging until then, not a substitute claimed as film.
-   A crit that is the KO blow runs through the defeat sequence
-   instead — the slide plays, the victim stays down, and the knees
-   beat + winner call follow. */
-/* the down pose the slide ends in and the rise starts from — one
-   definition so the two treatments meet exactly */
-function downPose(dir) {
-  /* slid away from the attacker (dir), dropped to ground level and
-     reclined flat: the head end tips AWAY from the attacker, so
-     the rotation carries dir's sign */
-  return "translate(-50%,-50%) translate(" + (dir * 108) + "px,44px) rotate(" + (dir * 64) + "deg) scale(.94)";
-}
-function startCritSlide(att, def, cb) {
-  const dir = def.side === "right" ? 1 : -1; /* away from the attacker */
-  let slideAnim = null;
-  playClip(CLIPS[def.key].knockback, { impact: .12, end: 1.05 }, {
-    onImpact: function() {
-      sfx.slide();   /* the body hits the ground... */
-      sfx.screech(); /* ...and drags, screeching, along it */
-      if (def.hp > 0) playGrunt(def.key, "knockdown"); /* the heavy groan at the ground hit — a KO'd victim's defeat moan owns their voice instead */
-      const v = $("vidClip");
-      try {
-        slideAnim = v.animate([
-          { transform: "translate(-50%,-50%) translate(0px,0px) rotate(0deg) scale(1)" },
-          { transform: "translate(-50%,-50%) translate(" + (dir * 30) + "px,30px) rotate(" + (dir * 38) + "deg) scale(.97)", offset: .3 },
-          { transform: downPose(dir) }
-        ], { duration: 750, easing: "cubic-bezier(.15,.7,.3,1)", fill: "forwards" });
-      } catch(e) {}
-      const c = centerOf(fighterEl(def));
-      const feetY = c.y + c.r.height * .38;
-      dustBurst(c.x, feetY, 1.15);
-      skidTrail(c.x, feetY, dir);
-      skidStreak(c.x, feetY, dir);
-      shakeStage(320, 3.5);
-    },
-    onEnd: function() {
-      /* the short beat on the ground — then the victim GETS BACK
-         UP (getUp below) into the fighting stance before play
-         resumes. A fighter the crit KO'd never gets up: the check
-         below leaves them down for the defeat sequence. */
-      schedule(.45, function() {
-        if (S.over || def.hp <= 0) {
-          if (slideAnim) { try { slideAnim.cancel(); } catch(e) {} slideAnim = null; }
-          if (cb) cb();
-          return;
-        }
-        getUp(def, cb, slideAnim);
-      });
-    }
-  });
-}
-/* GET-UP — after the slide and the floor beat, the victim rises
-   back INTO THE FIGHTING STANCE of the actual fight: the same
-   cast film plays while the clip frame rotates back up from the
-   down pose, travels home to center and settles upright, then
-   blends back to the scene loop. A treatment for BOTH fighters —
-   no filmed rise exists for either (BlackJack's was the rubble
-   film, now banned; Sayj never had one) — owed to the 2026-12-17
-   re-films, like the slide itself. */
-function getUp(def, cb, slideAnim) {
-  const dir = def.side === "right" ? 1 : -1;
-  playClip(CLIPS[def.key].knockback, { impact: .1, end: 1.5 }, {
-    onImpact: function() {
-      /* the rise starts from exactly the pose the slide ended in:
-         the slide's held animation is cancelled only as this one
-         takes over from the same down pose, so there is no snap */
-      if (slideAnim) { try { slideAnim.cancel(); } catch(e) {} }
-      const v = $("vidClip");
-      try {
-        v.animate([
-          { transform: downPose(dir) },
-          { transform: "translate(-50%,-50%) translate(" + (dir * 52) + "px,20px) rotate(" + (dir * 26) + "deg) scale(.98)", offset: .55 },
-          { transform: "translate(-50%,-50%) translate(0px,0px) rotate(0deg) scale(1)" }
-        ], { duration: 1150, easing: "cubic-bezier(.25,.7,.3,1)", fill: "forwards" });
-      } catch(e) {}
-    },
-    onEnd: function(){ if (cb) cb(); }
-  });
-}
+/* CRIT KNOCKDOWN — REMOVED ENTIRELY (Jimmy, 2026-12-14 evening):
+   "What's is this? This looks horrible need to be cut out the
+   game." The clip-layer recline treatment (startCritSlide /
+   getUp / downPose) rotated the victim's whole film frame ~64°
+   with a ground skid, dragged dust, a skid streak and a ground
+   screech; on a phone it read as the entire world tipping
+   diagonally with black wedges at the corners — a broken staging,
+   and Jimmy cut it on sight, in live play and in the sample clips
+   alike. ALL of it is gone from every path: the survived-crit
+   slide, the KO-path slide-first beat, the rotation/recline
+   animation, the skid trail/streak, the slide thud and the
+   screech. What a survived special crit leaves now is the impact
+   itself — the damage, the stamp, the impact burst and the hit
+   vocalizations that dealDamage already fires — and the fight
+   simply continues after the detonation sequence. NO substitute
+   treatment replaces it: a genuinely filmed fall for both
+   fighters is a separate item on the 2026-12-17 re-film list.
+   The below-half buckle and the knees hold are NOT this
+   mechanism — they are non-rotating translateY/scaleY sinking
+   dips and they stay (see stageBuckle / stageKnees). */
 
 /* ============================ FIRING ORBS ============================
    Firing an orb IS the attack — there are no fighter move lists, and the
@@ -2424,7 +2290,8 @@ function resolveOrb(f, foe, orb, done) {
     case "finisher": {
       /* a POWERFUL orb - the top damage tier: heavy damage only.
          No building crash follows any hit anymore (Jimmy's order);
-         the floor slide is the special detonations' reaction only. */
+         no fall staging follows any hit — the crit slide was cut
+         whole by Jimmy's order (2026-12-14 evening). */
       dmg = dealDamage(f, foe, rndi(orb.a, orb.b) * buffMult, { color: orbAccent(orb), label: orb.name.toUpperCase(), el: orb.el });
       f.buff = 0;
       break;
@@ -2670,9 +2537,11 @@ function tickDramatics(dt) {
        pass-through and veil blunting unchanged), and the damage
        stamp showed on the victim at zero.
      PHASE 4 — RESUME: the world unfreezes — frozen orb flights
-       finish their flight, and the existing chains follow: the
-       crit slide if the victim survived, the defeat sequence if
-       the hit was lethal, the caster's meter standing reset at 0.
+       finish their flight; a surviving victim simply fights on
+       (no fall staging follows a crit anymore — the slide was cut
+       whole, see the removal note), the defeat sequence follows
+       if the hit was lethal, and the caster's meter stands reset
+       at 0.
    The sequence runs on REAL time from the main loop
    (advanceDetSeq) while game time is held; gold PAUSE freezes
    the sequence too — the loop only advances it unpaused, and
@@ -2748,10 +2617,10 @@ function detonateDramatic(f) {
      tick the fuse crossed zero, the detonation hit executes —
      boom, flash, stamp and damage on the victim, SKY FIRE's burn
      applied — while the ring/beam/rain sequence plays out as the
-     spectacle around the already-landed hit. The follow-on chains
-     (crit slide / defeat sequence) still wait for the resume in
-     endDetSequence / afterDetonation, so a lethal hit latches the
-     fall but never cuts the show. */
+     spectacle around the already-landed hit. The defeat chain
+     still waits for the resume in endDetSequence /
+     afterDetonation, so a lethal hit latches the fall but never
+     cuts the show. */
   detImpact(f, foe);
   /* THE RESET (Jimmy: "then it resets"): the caster's meter is 0
      here — fireSpecial zeroed it and gainMeter stayed locked while
@@ -2777,8 +2646,8 @@ function advanceDetSeq(dt) {
    impact flash, the damage, the stamp and SKY FIRE's burn all
    land together at zero, with the same values and pass-through
    rules as ever. The ring / beam / rain then play as spectacle
-   around the landed hit. The slide / defeat chains wait for the
-   resume (afterDetonation, in endDetSequence). */
+   around the landed hit. The defeat chain waits for the resume
+   (afterDetonation, in endDetSequence). */
 function detImpact(f, foe) {
   const vc = centerOf(fighterEl(foe));
   if (f.key === "mage") sfx.fireDetonate(); else sfx.detonate(); /* his: the crystalline detonate boom; hers: the roaring fire boom */
@@ -2808,7 +2677,7 @@ function endDetSequence() {
   S.detSeq = null;
   detShowUntil = Math.max(detShowUntil, S.gtime + .1); /* strikes gated through the sequence resolve just behind the resume */
   unfreezeWorldForDetonation();
-  afterDetonation(q.caster, q.foe); /* the crit slide if the victim survived, the defeat sequence if the zero-time hit was lethal */
+  afterDetonation(q.caster, q.foe); /* a survived crit simply fights on; the defeat sequence runs if the zero-time hit was lethal */
 }
 /* ================= DETONATION VISUALS — RING / BEAM / RAIN =================
    One-shot WAAPI elements in #detLayer (the top layer, composited
@@ -2935,13 +2804,15 @@ function detRainVisual(f, foe) {
   }
 }
 function afterDetonation(f, foe) {
-  /* a surviving victim of the crit hits the floor in a backwards
-     slide; a KO'd victim goes to the defeat sequence — the slide
-     plays first, then the knees beat and the winner call */
-  if (!S.over && foe.hp > 0) startCritSlide(f, foe, null);
+  /* a surviving victim of the crit simply fights on — the impact
+     (damage, stamp, burst, hit vocalizations) already landed at
+     fuse zero and NO fall staging follows it anymore: the crit
+     slide was cut whole by Jimmy's order (see the removal note
+     where startCritSlide used to live). A KO'd victim goes to the
+     defeat sequence — knees beat, then the winner call. */
   if (S.over) return;
-  if (foe.hp <= 0) checkDefeat(foe);
-  else if (f.hp <= 0) checkDefeat(null);
+  if (foe.hp <= 0) checkDefeat();
+  else if (f.hp <= 0) checkDefeat();
 }
 function clearDramatics() {
   [S.player, S.bot].forEach(function(f){ if (f) f.dramatic = null; });
@@ -3050,20 +2921,20 @@ function botTick() {
 /* ============================ DEPLETION — KNEES, THE BEAT, THE WINNER CALL ============================
    When a fighter's health reaches ZERO — a KO by any path — the
    match no longer jumps straight to the verdict:
-     1. If the killing blow was a special detonation, the existing
-        crit floor slide plays first (the victim slides and stays
-        down — a KO'd fighter never gets up).
-     2. The defeated fighter drops to their knees and STAYS there
+     1. The defeated fighter drops to their knees and STAYS there
         (stageKnees): BOTH fighters sink under a dip treatment on
         their own cast film and hold there — BlackJack's old
         staging (a slumped frame from the building-knock film's
-        rubble) is out with that film, banned 2026-12-14.
+        rubble) is out with that film, banned 2026-12-14. (The
+        crit slide that once played first on a detonation KO was
+        cut whole by Jimmy's order, 2026-12-14 evening — the
+        knees dip is the first and only fall staging now.)
         Approximate for both: no true kneeling footage exists on
         disk for either fighter; owed to the 2026-12-17 re-films.
-     3. A full 2.0 seconds of GAME time pass on the knees — the
+     2. A full 2.0 seconds of GAME time pass on the knees — the
         whole sequence runs on clip game-time beats, so gold PAUSE
         freezes the beat like everything else.
-     4. The thunderous voice announces the WINNER — "BlackJack
+     3. The thunderous voice announces the WINNER — "BlackJack
         wins" / "Sayj wins", the Yonder narrator recordings
         (data:application/octet-stream;base64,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gABvXRgiRQTaAsctKVQg8WMsVAqQDAC/aaqshlzgjMhjg1pY2GszJMIUIHtgAhcCDBZWZYiIgxlBYJIIZjowAhQhKYEQKhTNFSAWUIDJRgx5vN0DTVVoEoICcDOyIw0cMEQzBGw3sxPc0zBnYzcdChgYM/m2jgyBkokCh4zhPIk0CEoUJjACFDMdDi15YBCgPLsuguswILVTXo7bWFLnBlBMQU1FMy4xMDCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqjHQzqPzKFzlbzlBDrzjEkzRHzPDTBNTlTzoSzaESqCMSEL5LzM0Umi/q/UJxnUaRFljGY0oLIoAXELhLecl/XdxYEuqNOVG1yl3UkS8ydMtiTDnvLmgoLUEvmsAEGCAYqAZjxSNFhkZ8amwG53B4XOdYhmKsRy9sdzTHIuhppUZ+9HW6Bykmb06m5NZtDebYphx65JhqIbjNG/RZuSqZwPkwKsMzMuKo0g8FAEwQBXoWyYeXhXTGEBS//uyxFyD4wEsLg1jbYAAAAAAAAAEAVxC/yP0XXK02AmVMNhNNaeFQFvU9i0y8DBwhLNXKaSumtQ+FgMwEGBwUo6AAcxAXAwQZKXFY2Y8omotBta4aKiGuuBtq0amoGimxoLQcndHFP5pAqCAExAdMmMzNitMQU1FMy4xMDCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq and assets/win-sage.mp3; Sayj's
         was spoken as "Sage wins" so it pronounces right),
@@ -3071,7 +2942,7 @@ function botTick() {
         down through the WebAudio master while it speaks. This
         REPLACES the defeated-name calls of the previous build —
         their triggers are gone from both end paths.
-     5. Only then does the existing verdict flow run (endMatch,
+     4. Only then does the existing verdict flow run (endMatch,
         told via S.defeatStaged not to replay the fall film).
    A double fall (both at zero — a draw) and a bell decision with
    health remaining skip the KNEES staging above: depletion only,
@@ -3124,9 +2995,11 @@ function playWinnerVoice(key) {
    second (one clip per fighter and situation, see GRUNT_SRC): an effort grunt at an
    orb launch (two variants, picked at random), a bigger shout at
    a special cast, a pain grunt — or, at 15+ damage, a longer
-   moan — when hit, a heavy groan at a knockdown's ground hit, a
-   strained moan at the below-half buckle, and a defeat moan as a
-   fighter goes down. One element per clip, primed inside the
+   moan — when hit, a strained moan at the below-half buckle, and
+   a defeat moan as a fighter goes down. (The "knockdown" kind
+   stays in the table unplayed: its ground-hit moment left with
+   the crit slide Jimmy cut, 2026-12-14 evening.)
+   One element per clip, primed inside the
    START gesture like the winner calls; a fighter never talks over
    themselves — a new grunt silences their other clips first.
    Modest gain under the SFX and music, governed by the SOUND
@@ -3234,26 +3107,25 @@ function stageKnees(loser, done) {
     }
   });
 }
-function checkDefeat(critLoser) {
+function checkDefeat() {
   if (S.over || S.defeat) return;
   const p = S.player, b = S.bot;
   if (!p || !b || (p.hp > 0 && b.hp > 0)) return;
   if (p.hp <= 0 && b.hp <= 0) { endMatch(); return; } /* both fall together — a plain draw, no winner to announce */
   const loser = p.hp <= 0 ? p : b;
-  beginDefeat(loser, critLoser === loser);
+  beginDefeat(loser);
 }
-function beginDefeat(loser, wasCrit) {
+function beginDefeat(loser) {
   S.defeat = { loser: loser };
   playGrunt(loser.key, "defeat"); /* the defeat moan as they go down — seconds ahead of Yonder's winner call, never under it */
-  const proceed = function() {
-    stageKnees(loser, function() {
-      playWinnerVoice(foeOf(loser).key); /* the WINNER's name booms out — "BlackJack wins" / "Sayj wins"... */
-      S.defeatStaged = true;             /* ...and the verdict flow takes it from here */
-      endMatch();
-    });
-  };
-  if (wasCrit) startCritSlide(foeOf(loser), loser, proceed); /* the slide first — and he stays down */
-  else proceed();
+  /* straight to the knees: the crit slide that used to play first
+     on a detonation KO was cut whole by Jimmy's order — the knees
+     dip, the 2.0s beat and the winner call are the whole fall now */
+  stageKnees(loser, function() {
+    playWinnerVoice(foeOf(loser).key); /* the WINNER's name booms out — "BlackJack wins" / "Sayj wins"... */
+    S.defeatStaged = true;             /* ...and the verdict flow takes it from here */
+    endMatch();
+  });
 }
 
 /* ============================ MATCH FLOW ============================ */
