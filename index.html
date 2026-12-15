@@ -21,7 +21,8 @@
   }
   button { font-family: inherit; cursor: pointer; }
   body.paused #sceneStill, body.paused #sceneVid, body.paused .roworb::after, body.paused .roworb .bub,
-  body.paused .roworb .rcore { animation-play-state: paused !important; }
+  body.paused .roworb .rcore, body.paused #lightningFlash, body.paused #lightningLift,
+  body.paused #spillGlow { animation-play-state: paused !important; }
 
   #app { position: absolute; inset: 0; height: 100dvh; overflow: hidden; }
 
@@ -144,6 +145,61 @@
   #vidClip.on { opacity: 1; }
   #vignette { position: absolute; inset: 0; pointer-events: none; z-index: 5;
     background: radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(2,0,12,.55) 100%); }
+  /* ---------- CINEMATIC LIGHTING (visual layer only — no gameplay,
+     timing, damage or audio is touched by anything in this block).
+     Three parts, all plain overlay divs inside the scene band,
+     animated by CSS opacity/transform only — no filter on the video
+     element, no backdrop-filter, no per-frame JS writers.
+     (1) THE GRADE: static gradient divs over the scene film
+     (z-index 2 — above the film, below the anchors, orb rows and
+     life strips, so no readout or bar is ever dimmed by them):
+     a soft radial vignette, a top-down light falloff, and deepened
+     shadows toward the bottom. Always on, zero animation.
+     (2) LIGHTNING: two full-band overlays (z-index 10, over
+     everything in the band) fired by a class from the 50ms poll,
+     scheduled off the storm ambience element's own playback
+     position — a white-blue wash plus a screen-blend lift layer,
+     so the scene itself reads brighter, not just whiter. One CSS
+     keyframe double-flicker, ~450ms: strong flash, dip, a shorter
+     weaker flash, settle. Both freeze mid-flicker under gold PAUSE
+     via the body.paused rule at the top of this stylesheet.
+     (3) SPECIAL LIGHT SPILL: one radial-glow div centered on the
+     caster's true figure (BlackJack at the left anchor, Sayj at
+     the right — by fighter identity, never by player/bot side),
+     colored in the caster's hand-fire color, running one 1.95s
+     CSS keyframe bloom keyed to the detonation sequence: bloom in
+     with the ring, climb up the beam, a hard flash at the 1.45s
+     impact, then fade fully out — no residue. Also frozen by
+     body.paused. ---------- */
+  #gradeVignette { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(115% 92% at 50% 44%, transparent 56%, rgba(2,2,12,.38) 100%); }
+  #gradeShade { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, rgba(2,2,16,.28) 0%, transparent 45%, transparent 62%, rgba(2,2,10,.32) 100%); }
+  #lightningFlash, #lightningLift { position: absolute; inset: 0; z-index: 10; pointer-events: none; opacity: 0; }
+  #lightningFlash { background: linear-gradient(180deg, rgba(228,242,255,.95) 0%, rgba(196,220,255,.88) 55%, rgba(170,200,250,.8) 100%); --peak: .5; }
+  #lightningLift { background: #d6e8ff; mix-blend-mode: screen; --peak: .55; }
+  #lightningFlash.on, #lightningLift.on { animation: lightningFlicker .45s linear both; }
+  @keyframes lightningFlicker {
+    0% { opacity: 0; }
+    7% { opacity: var(--peak); }
+    18% { opacity: var(--peak); }
+    32% { opacity: calc(var(--peak) * .14); }
+    46% { opacity: calc(var(--peak) * .55); }
+    58% { opacity: calc(var(--peak) * .5); }
+    100% { opacity: 0; }
+  }
+  #spillGlow { position: absolute; top: 51%; width: 64%; aspect-ratio: 1 / 1; z-index: 7; pointer-events: none;
+    opacity: 0; transform: translate(-50%,-50%) scale(.85); mix-blend-mode: screen;
+    background: radial-gradient(circle, rgba(110,193,255,.85) 0%, rgba(110,193,255,.38) 42%, transparent 70%); }
+  #spillGlow.on { animation: spillBloom 1.95s linear both; }
+  @keyframes spillBloom {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(.85); }
+    21.5% { opacity: .5; transform: translate(-50%,-50%) scale(1); }
+    55% { opacity: .66; transform: translate(-50%,-50%) scale(1.05); }
+    73% { opacity: .7; transform: translate(-50%,-50%) scale(1.08); }
+    74.4% { opacity: 1; transform: translate(-50%,-50%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%,-50%) scale(1.16); }
+  }
   /* invisible FX anchors where each fighter stands in the still scene:
      the swordsman's figure is centered at x≈27% of the scene, the mage
      at x≈73%, both full-body roughly y≈10%–92% of the scene height, so
@@ -634,6 +690,14 @@
         <source src="v-ee54410d3b.mp4" type="video/mp4; codecs=&quot;hvc1.1.6.L93.B0&quot;">
         <source id="sceneVidFallback" src="v-73e8c8d84c.mp4" type="video/mp4">
       </video>
+      <!-- CINEMATIC LIGHTING overlays (see the stylesheet block):
+           the static grade over the film, the detonation light
+           spill, and the storm-synced lightning flash pair -->
+      <div id="gradeVignette" aria-hidden="true"></div>
+      <div id="gradeShade" aria-hidden="true"></div>
+      <div id="spillGlow" aria-hidden="true"></div>
+      <div id="lightningLift" aria-hidden="true"></div>
+      <div id="lightningFlash" aria-hidden="true"></div>
       <div class="anchor" id="anchorL"><div class="shieldfx"></div></div>
       <div class="anchor" id="anchorR"><div class="shieldfx"></div></div>
       <!-- HUD BAND — at the top of the film band: the LIFE BAND
@@ -1203,6 +1267,83 @@ function ambStop() {
   if (!el.paused) el.pause();
   try { el.currentTime = 0; } catch(e) {}
 }
+
+/* ---------- CINEMATIC LIGHTNING — flashes synced to the storm
+   ambience's own lightning strikes. The ambience file was rendered
+   by make_ambience.py with a seeded schedule (numpy default_rng(777):
+   first strike at 14.0s, then events at gaps of uniform(15,40)s, the
+   crackle rendering from the START of each event), so the exact
+   strike times inside the 360s loop are known and embedded here.
+   Scheduling is driven ONLY off the ambience element's playback
+   position (its currentTime is the loop clock), polled inside the
+   existing 50ms game poll — never off wall-clock timers — so the
+   flashes stay synced across loop wraps and after any watchdog
+   resume, and freeze with the ambience under gold PAUSE (the poll
+   body does not run while paused, and the flash elements themselves
+   freeze mid-flicker via the body.paused CSS rule). Flashes fire
+   only while a match is live and the ambience is actually playing:
+   not on the start screen, not at the verdict. ---------- */
+const STORM_STRIKES = [14.00, 53.09, 81.58, 100.73, 118.36, 134.21, 151.79, 171.04, 187.90, 206.24, 224.03, 250.59, 286.92, 303.70, 336.59];
+let stormNextIdx = -1;   /* index of the next strike to fire; -1 = not armed yet */
+let stormLastT = -1;     /* the ambience position seen on the previous poll */
+function armStormStrikes(t) {
+  /* (re)arm at the first strike still ahead of the playhead — a
+     strike already passed when play begins (or left behind by a
+     loop wrap) is never fired late */
+  stormNextIdx = STORM_STRIKES.length;
+  for (let i = 0; i < STORM_STRIKES.length; i++) { if (STORM_STRIKES[i] > t) { stormNextIdx = i; break; } }
+}
+function pollLightning() {
+  const el = ambEl;
+  if (S.screen !== "game" || S.over || S.paused || !el || el.paused) return;
+  const t = el.currentTime;
+  if (stormNextIdx < 0 || t < stormLastT - 1) armStormStrikes(t); /* first poll of a match, or the loop wrapped back near 0 */
+  stormLastT = t;
+  if (stormNextIdx < STORM_STRIKES.length && t >= STORM_STRIKES[stormNextIdx]) {
+    stormNextIdx++;
+    fireLightningFlash();
+  }
+}
+function fireLightningFlash() {
+  ["lightningFlash", "lightningLift"].forEach(function(id){
+    const d = $(id); if (!d) return;
+    d.classList.remove("on");
+    void d.offsetWidth; /* restart the flicker from frame one, even back-to-back */
+    d.classList.add("on");
+  });
+}
+/* the flash pair clears its class when the flicker ends, so no
+   overlay ever lingers over the scene */
+["lightningFlash", "lightningLift"].forEach(function(id){
+  const d = document.getElementById(id);
+  if (d) d.addEventListener("animationend", function(){ d.classList.remove("on"); });
+});
+/* ---------- SPECIAL LIGHT SPILL — at a detonation the caster's
+   side of the scene lights up in their hand-fire color: one radial
+   glow centered on the caster's TRUE FIGURE (identity anchors —
+   BlackJack at the left figure, Sayj at the right — the same rule
+   the ring/beam/rain follow, so it is correct whichever fighter
+   the player picked). Started by a class at detonation start; the
+   1.95s CSS keyframe blooms with the ring, climbs up the beam,
+   flashes hard at the 1.45s impact and fades out by ~1.95s, then
+   the class comes off — no residue, and back-to-back specials each
+   get their own clean run in their own color and position. ------ */
+const SPILL_COLORS = {
+  sword: "radial-gradient(circle, rgba(110,193,255,.85) 0%, rgba(110,193,255,.38) 42%, transparent 70%)",
+  mage:  "radial-gradient(circle, rgba(255,138,58,.85) 0%, rgba(255,138,58,.38) 42%, transparent 70%)"
+};
+function startSpillGlow(f) {
+  const d = $("spillGlow"); if (!d) return;
+  d.style.left = (f.key === "sword" ? 27 : 73) + "%"; /* the figure anchors: sword at anchorL, mage at anchorR */
+  d.style.background = SPILL_COLORS[f.key];
+  d.classList.remove("on");
+  void d.offsetWidth; /* a back-to-back special restarts its own run clean */
+  d.classList.add("on");
+}
+(function(){
+  const d = document.getElementById("spillGlow");
+  if (d) d.addEventListener("animationend", function(){ d.classList.remove("on"); });
+})();
 
 /* ---------- BATTLE MUSIC — "Goliath" by Scott Buckley (CC BY 4.0;
    credit line on the start screen). The file is the exact 7:00
@@ -2663,6 +2804,7 @@ function startDetonation(f) {
   const cc = figureCenter(f);
   pop(cc.x, cc.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", SPECIAL_COLORS[f.key], 23, $("detLayer"));
   playSpecialSound(f);      /* the caster's cinematic sound starts at the cast — its internal beats carry the sync to the impact */
+  startSpillGlow(f);        /* the caster's light spills over their side of the scene for the whole sequence */
   detRingVisual(f);         /* the sequence starts: the ring surrounds the caster... */
   detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
   detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
@@ -3296,6 +3438,7 @@ function startMatch() {
   primeSpecials(); /* ...and the cinematic special sounds prime beside them */
   musicRestart(); /* Goliath starts with the duel, from the top */
   ambPlay(); /* the storm ambience starts under the music */
+  stormNextIdx = -1; stormLastT = -1; /* the lightning schedule re-arms against the ambience position on the first poll of the match */
 }
 function endMatch() {
   if (S.over) return;
@@ -3436,6 +3579,7 @@ function loop(ts) {
   if (dt > .06) dt = .06;
   if (S.screen !== "game") return;
   musicWatchdog(); /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off) */
+  pollLightning(); /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing) */
   if (S.paused) return;
   /* Game time NEVER halts for a detonation: the clock, the
      recharges and every non-orb beat run straight through the
