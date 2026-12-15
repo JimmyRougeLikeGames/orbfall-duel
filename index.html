@@ -22,7 +22,8 @@
   button { font-family: inherit; cursor: pointer; }
   body.paused #sceneStill, body.paused #sceneVid, body.paused .roworb::after, body.paused .roworb .bub,
   body.paused .roworb .rcore, body.paused #lightningFlash, body.paused #lightningLift,
-  body.paused #spillGlow, body.paused .deathorbwrap { animation-play-state: paused !important; }
+  body.paused #spillGlow, body.paused .deathorbwrap, body.paused .deathhalo,
+  body.paused .orbshine, body.paused .orbglint { animation-play-state: paused !important; }
 
   #app { position: absolute; inset: 0; height: 100dvh; overflow: hidden; }
 
@@ -412,20 +413,71 @@
      dissolves beneath the sparks and never pops back; it stays
      in place for the rest of the ending (cleared at the next
      match start). The SPARKS are one-shot WAAPI motes in the
-     loser's hand-fire color mixed with white. The ORB is the
-     game's own row-orb build (.roworb.alive — glowing glass,
-     rising bubbles, breathing glow) at a larger size, wrapped in
-     a bobbing holder so it hovers where the fighter stood. */
+     loser's hand-fire color mixed with white. Over the fizzle a
+     STARBURST flares — a four-point shining star (white-hot core,
+     diamond-tapered rays tinted with the loser's hand-fire color
+     via --fc / --fcglow) that swells past the figure and softens
+     as the dissolution completes, one-shot WAAPI like the sparks.
+     The ORB is the game's own row-orb build (.roworb.alive —
+     glowing glass, rising bubbles, breathing glow) at a larger
+     size, wrapped in a bobbing holder so it hovers where the
+     fighter stood, shining like a star: a pulsing HALO in the
+     loser's color behind it, a four-point STAR SHINE on its upper
+     glass, and tiny four-point GLINTS twinkling around it — all
+     children of the wrap, so they live and die with the orb. */
   .fizzveil { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none; opacity: 0;
     background: radial-gradient(ellipse at 50% 50%, rgba(4,2,12,.97) 52%, rgba(4,2,12,.88) 74%, rgba(4,2,12,0) 100%); }
   .fizzspark { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; }
+  /* the STARBURST — a radiant four-point star: a soft color halo,
+     the clipped star of light itself (white core burning out
+     through the loser's color to nothing at the ray tips), and a
+     white-hot heart. Sized and centered inline by fizzleDissolve;
+     the swell / shine / soften is one WAAPI pass on the holder. */
+  .fizzstar { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
+  .fizzstar .fshalo { position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle, var(--fcglow) 0%, var(--fcsoft) 42%, transparent 68%); }
+  .fizzstar .fsrays { position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 50%, #ffffff 0%, #ffffff 15%, var(--fc) 52%, transparent 76%);
+    clip-path: polygon(50% 0%, 60.5% 39.5%, 100% 50%, 60.5% 60.5%, 50% 100%, 39.5% 60.5%, 0% 50%, 39.5% 39.5%);
+    filter: drop-shadow(0 0 16px var(--fcglow)); }
+  .fizzstar .fscore { position: absolute; left: 50%; top: 50%; width: 19%; height: 19%;
+    transform: translate(-50%,-50%); border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ffffff 52%, rgba(255,255,255,0) 78%); }
   .deathorbwrap { position: absolute; pointer-events: none; transform: translate(-50%,-50%);
     animation: deathBob 2.8s ease-in-out infinite; }
   @keyframes deathBob {
     0%, 100% { transform: translate(-50%,-50%) translateY(-6px); }
     50% { transform: translate(-50%,-50%) translateY(7px); }
   }
-  .deathorb { width: 92px; height: 92px; pointer-events: none; }
+  .deathorb { width: 112px; height: 112px; pointer-events: none; }
+  /* the death orb's star-shine: a soft halo pulsing behind the
+     glass, a four-point star highlight shimmering on the upper
+     glass, and tiny four-point glints twinkling around the orb —
+     all in the loser's color (--oc, set on the wrap and the orb),
+     compositor-only keyframes, frozen by the body.paused rule. */
+  .deathhalo { position: absolute; left: 50%; top: 50%; width: 215px; height: 215px; pointer-events: none;
+    border-radius: 50%; background: radial-gradient(circle, var(--oc) 0%, transparent 62%); opacity: .45;
+    transform: translate(-50%,-50%); animation: deathHaloPulse 2.8s ease-in-out infinite; }
+  @keyframes deathHaloPulse {
+    0%, 100% { opacity: .3; transform: translate(-50%,-50%) scale(.93); }
+    50% { opacity: .58; transform: translate(-50%,-50%) scale(1.07); }
+  }
+  .orbshine { position: absolute; left: 23%; top: 11%; width: 30px; height: 30px; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle, #ffffff 0%, #ffffff 30%, var(--oc) 62%, transparent 80%);
+    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+    filter: drop-shadow(0 0 6px var(--oc)); animation: shineShimmer 2.2s ease-in-out infinite; }
+  @keyframes shineShimmer {
+    0%, 100% { opacity: .75; transform: scale(.88) rotate(-6deg); }
+    50% { opacity: 1; transform: scale(1.12) rotate(8deg); }
+  }
+  .orbglint { position: absolute; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, #ffffff 0%, #ffffff 26%, var(--oc) 60%, transparent 80%);
+    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+    filter: drop-shadow(0 0 5px var(--oc)); animation: glintTwinkle 2.4s ease-in-out infinite; }
+  @keyframes glintTwinkle {
+    0%, 100% { opacity: 0; transform: scale(.35) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1) rotate(20deg); }
+  }
   /* hand flare — a transient flame glow centred on a point: the
      in-hand conjure flare (fire-hand palm + the off-hand glow above
      it). One-shot WAAPI, self-removing. */
@@ -3234,9 +3286,10 @@ function botTick() {
         paths.
      5. Only then does the existing verdict flow run (endMatch,
         told via S.defeatStaged not to restage the fall).
-   The whole sequence runs on scheduled game-time beats (~2.55s
-   to the winner call — the same ballpark as the knees beat it
-   replaces), so gold PAUSE freezes it like everything else.
+   The whole sequence runs on scheduled game-time beats (~2.1s
+   to the winner call, with the verdict screen landing at
+   exactly latch + 3.0s per Jimmy's 3-second game-over ruling),
+   so gold PAUSE freezes it like everything else.
    Points decisions at the bell and draws are NOT deaths: no
    fizzle, no orb — their endings are untouched. A double fall
    (both at zero — a draw) skips the show too: depletion only,
@@ -3472,17 +3525,19 @@ function beginKneesShade(loser) {
    everything else, all in #detLayer on the loser's TRUE film
    figure (identity-anchored, like the detonation visuals):
      ~0.55s  the fall dip lands (beginKneesShade, dust at the feet)
-     ~0.55s  THE FIZZLE: the sizzle sounds, ~30 sparks in the
-             loser's hand-fire color mixed with white burst over
-             the figure and rise/disperse over ~1.3s, while the
+     ~0.55s  THE FIZZLE: the sizzle sounds, a four-point
+             STARBURST flares over the figure and a dense burst
+             of ~60 sparks in the loser's hand-fire color mixed
+             with white rise/disperse over ~1.3s, while the
              feathered veil fades in over ~1.15s — the figure
-             dissolves beneath the sparks and is GONE
+             dissolves beneath the star and is GONE
      ~1.75s  the knees shade is lifted (the veil holds the figure
              gone from here — it never pops back)
-     ~1.85s  THE ORB forms where they stood, with the orb-form
+     ~1.6s   THE ORB forms where they stood, with the orb-form
              twinkle, and hovers there through the ending
-     ~2.55s  done() — the winner call + verdict (the same total
-             ballpark as the knees beat this show replaces)
+     ~2.1s   done() — the winner call fires, and endMatch lands
+             the verdict screen at exactly latch + 3.0s of game
+             time (Jimmy's 3-second game-over ruling)
    The veil and the orb persist past the verdict screen (behind
    its overlay) and are cleared at the next match start. */
 let deathShowEls = [];
@@ -3507,13 +3562,35 @@ function fizzleDissolve(loser, clearShade) {
   try {
     veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1150, easing: "ease-in", fill: "forwards" });
   } catch(e) { veil.style.opacity = "1"; }
+  /* THE STARBURST (Jimmy's order — the fizzle must read as a
+     shining star): a radiant four-point star bursts over the
+     figure, centered on it, tinted with the loser's hand-fire
+     color around a pure-white core. It swells from small to
+     larger than the figure, shines at full burn, then softens
+     away as the dissolution completes — one WAAPI pass inside
+     the fizzle window, so gold PAUSE freezes it like the sparks. */
+  const star = detEl("fizzstar", c.x, c.y);
+  detPalette(star, loser.key);
+  const ss = Math.round(Math.max(320, c.r.height * 1.55));
+  star.style.width = ss + "px"; star.style.height = ss + "px";
+  star.style.margin = (-ss / 2) + "px 0 0 " + (-ss / 2) + "px";
+  star.innerHTML = '<div class="fshalo"></div><div class="fsrays"></div><div class="fscore"></div>';
+  detAnim(star, [
+    { transform: "scale(.1) rotate(-12deg)", opacity: 0 },
+    { transform: "scale(.5) rotate(-4deg)", opacity: 1, offset: .2 },
+    { transform: "scale(1) rotate(2deg)", opacity: 1, offset: .62 },
+    { transform: "scale(1.16) rotate(5deg)", opacity: 0 }
+  ], { duration: 1300, easing: "ease-out" });
   /* the sparks: a burst over the whole figure, in the loser's
-     hand-fire color mixed with white, rising and dispersing */
-  for (let i = 0; i < 30; i++) {
+     hand-fire color mixed with white, rising and dispersing —
+     dense and bright, with a few larger motes among them */
+  for (let i = 0; i < 62; i++) {
     const white = Math.random() < .38;
+    const big = Math.random() < .2;
     const s = detEl("fizzspark", c.x + rnd(-c.r.width * .42, c.r.width * .42), c.y + rnd(-c.r.height * .46, c.r.height * .46));
+    if (big) { s.style.width = "9px"; s.style.height = "9px"; s.style.margin = "-4.5px 0 0 -4.5px"; }
     s.style.background = white ? "#ffffff" : pal.main;
-    s.style.boxShadow = "0 0 6px 2px " + (white ? "rgba(255,255,255,.8)" : pal.glow);
+    s.style.boxShadow = "0 0 " + (big ? "13px 4px " : "8px 3px ") + (white ? "rgba(255,255,255,.9)" : pal.glow);
     const dx = rnd(-26, 26), dy = -rnd(40, 135);
     detAnim(s, [
       { transform: "translate(0,0) scale(1)", opacity: 1 },
@@ -3534,11 +3611,35 @@ function formDeathOrb(loser) {
   const wrap = document.createElement("div");
   wrap.className = "deathorbwrap";
   wrap.style.left = c.x + "px"; wrap.style.top = oy + "px";
+  wrap.style.setProperty("--oc", pal.main);
+  /* the orb SHINES LIKE A STAR (Jimmy's order): a soft halo in
+     the loser's color pulses behind the glass for the whole
+     hover, and tiny four-point glints twinkle around it — all
+     children of the wrap, so clearDeathShow takes them with it */
+  const halo = document.createElement("div");
+  halo.className = "deathhalo";
+  wrap.appendChild(halo);
   const orb = document.createElement("div");
   orb.className = "roworb alive deathorb";
   orb.style.setProperty("--oc", pal.main);
   orb.innerHTML = '<div class="rcore"><div class="bubbles"><i class="bub b1"></i><i class="bub b2"></i><i class="bub b3"></i><i class="bub b4"></i></div></div>';
+  const shine = document.createElement("div");
+  shine.className = "orbshine"; /* the bright star fixed on the upper glass */
+  orb.appendChild(shine);
   wrap.appendChild(orb);
+  const GLINTS = [
+    { l: "-16%", t: "4%",  s: 13, d: "0s" }, { l: "90%", t: "-8%", s: 16, d: ".55s" },
+    { l: "98%", t: "56%",  s: 11, d: "1.15s" }, { l: "-10%", t: "74%", s: 15, d: ".85s" },
+    { l: "52%", t: "-18%", s: 10, d: "1.6s" }, { l: "30%", t: "96%", s: 12, d: "1.95s" }
+  ];
+  GLINTS.forEach(function(g){
+    const gl = document.createElement("div");
+    gl.className = "orbglint";
+    gl.style.left = g.l; gl.style.top = g.t;
+    gl.style.width = g.s + "px"; gl.style.height = g.s + "px";
+    gl.style.animationDelay = g.d;
+    wrap.appendChild(gl);
+  });
   $("detLayer").appendChild(wrap);
   deathShowEls.push(wrap);
   try {
@@ -3554,8 +3655,8 @@ function formDeathOrb(loser) {
 function stageDeathShow(loser, done) {
   const clearShade = beginKneesShade(loser); /* the fall dip — dust at ~0.55s */
   schedule(.55, function(){ fizzleDissolve(loser, clearShade); });
-  schedule(1.85, function(){ formDeathOrb(loser); });
-  if (done) schedule(2.55, done);
+  schedule(1.6, function(){ formDeathOrb(loser); });
+  if (done) schedule(2.1, done);
 }
 function checkDefeat() {
   if (S.over || S.defeat) return;
@@ -3566,7 +3667,7 @@ function checkDefeat() {
   beginDefeat(loser);
 }
 function beginDefeat(loser) {
-  S.defeat = { loser: loser };
+  S.defeat = { loser: loser, at: S.gtime }; /* `at` = the latch: the game time the death landed — endMatch measures Jimmy's 3-second game-over window from here */
   playGrunt(loser.key, "defeat"); /* the defeat moan as they go down — seconds ahead of Yonder's winner call, never under it */
   /* the death show: the fall dip, the fizzle, the orb — then the
      winner call and the verdict (the crit slide that once played
@@ -3634,6 +3735,7 @@ function endMatch() {
   else if (b.hp > p.hp) result = "lose";
   else result = "draw";
   const byKO = p.hp <= 0 || b.hp <= 0;
+  const defeatLatchAt = S.defeat ? S.defeat.at : null; /* the game time the death latched (stamped by beginDefeat) — read before S.defeat clears */
   S.defeat = null; /* a defeat sequence, if one was running, has run its course */
   /* NO verdict films (Jimmy's order): the staging is scene-layer
      only — an unstaged KO runs the same death show as the defeat
@@ -3648,6 +3750,7 @@ function endMatch() {
   if (byKO) {
     const loser = (p.hp <= 0 && b.hp <= 0) ? null : (p.hp <= 0 ? p : b);
     if (loser && !S.defeatStaged) { stageDeathShow(loser, null); verdictDelay = 3.6; }
+    else if (S.defeatStaged && defeatLatchAt != null) verdictDelay = Math.max(0, 3.0 - (S.gtime - defeatLatchAt)); /* Jimmy's ruling: a staged death's game-over screen lands exactly 3.0s of game time after the latch (done() fires at ~+2.1s, so this is the ~0.9s remainder) */
   } else if (result !== "draw") {
     const winner = result === "win" ? p : b;
     const wc = figureCenter(winner);
