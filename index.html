@@ -197,9 +197,35 @@
     background: radial-gradient(115% 92% at 50% 44%, transparent 56%, rgba(2,2,12,.38) 100%); }
   #gradeShade { position: absolute; inset: 0; z-index: 2; pointer-events: none;
     background: linear-gradient(180deg, rgba(2,2,16,.28) 0%, transparent 45%, transparent 62%, rgba(2,2,10,.32) 100%); }
+  /* ---------- REALISTIC LIGHTING RIG (presentation only) — light
+     now comes FROM a position: #gradeDeep breathes the vignette a
+     touch deeper during the biggest events; #shadowSide deepens
+     the side of the scene AWAY from the source; #lightReflect is
+     the wet-street smear under the source; #lightGlow is the
+     positional falloff glow itself (screen blend, brightest at
+     the source, dying with distance); each anchor's .rimfx is an
+     edge-only rim on the fighter's box, bright on the side facing
+     the source. All four sit BELOW the anchors/orb band/HUD band,
+     so no light layer can ever dim or tint the HUD, life strips,
+     orbs or readouts. Every envelope is WAAPI (castLight), so the
+     existing getAnimations() pause paths freeze the rig mid-state
+     under gold PAUSE, detonation holds and the Electric freeze,
+     exactly like flashAt. At rest every layer is opacity 0. ----- */
+  #gradeDeep { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+    background: radial-gradient(115% 92% at 50% 44%, transparent 56%, rgba(2,2,12,.38) 100%); }
+  #shadowSide { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; }
+  #lightReflect { position: absolute; top: 74%; width: 36%; height: 24%; z-index: 4; pointer-events: none;
+    opacity: 0; transform: translateX(-50%); mix-blend-mode: screen; }
+  #lightGlow { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
+    mix-blend-mode: screen; }
+  .anchor .rimfx { position: absolute; inset: 0; pointer-events: none; opacity: 0; padding: 7px;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude; }
   #lightningFlash, #lightningLift { position: absolute; inset: 0; z-index: 10; pointer-events: none; opacity: 0; }
-  #lightningFlash { background: linear-gradient(180deg, rgba(228,242,255,.95) 0%, rgba(196,220,255,.88) 55%, rgba(170,200,250,.8) 100%); --peak: .5; }
-  #lightningLift { background: #d6e8ff; mix-blend-mode: screen; --peak: .55; }
+  #lightningFlash { background: radial-gradient(circle at var(--lx, 50%) 4%, rgba(235,246,255,.98) 0%, rgba(196,220,255,.55) 42%, transparent 74%); --peak: .5; }
+  #lightningLift { background: radial-gradient(circle at var(--lx, 50%) 4%, rgba(214,232,255,.9) 0%, rgba(214,232,255,.35) 38%, transparent 70%); mix-blend-mode: screen; --peak: .55; }
   #lightningFlash.on, #lightningLift.on { animation: lightningFlicker .45s linear both; }
   @keyframes lightningFlicker {
     0% { opacity: 0; }
@@ -395,7 +421,7 @@
      Transform/opacity only, CSS/WAAPI only — no new film. ------ */
   #bzkLayer { position: absolute; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
   #bzkFlash { position: absolute; inset: 0; opacity: 0;
-    background: radial-gradient(circle at 50% 45%, rgba(255,255,244,.98) 0%, rgba(255,242,170,.92) 55%, rgba(255,220,90,.78) 100%); }
+    background: radial-gradient(circle at 50% 51%, rgba(255,255,244,.98) 0%, rgba(255,242,170,.92) 38%, rgba(255,220,90,.55) 55%, transparent 68%); }
   #bzkFlash.on { animation: bzkFlashAnim .5s ease-out both; }
   @keyframes bzkFlashAnim {
     0% { opacity: 0; } 16% { opacity: .97; } 42% { opacity: .88; } 100% { opacity: 0; }
@@ -1301,11 +1327,15 @@
            spill, and the storm-synced lightning flash pair -->
       <div id="gradeVignette" aria-hidden="true"></div>
       <div id="gradeShade" aria-hidden="true"></div>
+      <div id="gradeDeep" aria-hidden="true"></div>
+      <div id="shadowSide" aria-hidden="true"></div>
+      <div id="lightReflect" aria-hidden="true"></div>
+      <div id="lightGlow" aria-hidden="true"></div>
       <div id="spillGlow" aria-hidden="true"></div>
       <div id="lightningLift" aria-hidden="true"></div>
       <div id="lightningFlash" aria-hidden="true"></div>
-      <div class="anchor" id="anchorL"><div class="shieldfx"></div></div>
-      <div class="anchor" id="anchorR"><div class="shieldfx"></div></div>
+      <div class="anchor" id="anchorL"><div class="shieldfx"></div><div class="rimfx" aria-hidden="true"></div></div>
+      <div class="anchor" id="anchorR"><div class="shieldfx"></div><div class="rimfx" aria-hidden="true"></div></div>
       <!-- HUD BAND — at the top of the film band: the LIFE BAND
            holds each fighter's life strip directly above that
            fighter (player left, bot right, side by side). The
@@ -2097,6 +2127,10 @@ function ambStop() {
    only while a match is live and the ambience is actually playing:
    not on the start screen, not at the verdict. ---------- */
 const STORM_STRIKES = [14.00, 53.09, 81.58, 100.73, 118.36, 134.21, 151.79, 171.04, 187.90, 206.24, 224.03, 250.59, 286.92, 303.70, 336.59];
+/* each strike's fixed sky position (x % across the scene, breaking
+   at y ≈ 5%) — the same strike always breaks from the same place,
+   every loop of the ambience */
+const STORM_STRIKE_X = [18, 64, 31, 82, 47, 12, 71, 55, 24, 88, 39, 67, 15, 79, 51];
 let stormNextIdx = -1;   /* index of the next strike to fire; -1 = not armed yet */
 let stormLastT = -1;     /* the ambience position seen on the previous poll */
 function armStormStrikes(t) {
@@ -2113,17 +2147,27 @@ function pollLightning() {
   if (stormNextIdx < 0 || t < stormLastT - 1) armStormStrikes(t); /* first poll of a match, or the loop wrapped back near 0 */
   stormLastT = t;
   if (stormNextIdx < STORM_STRIKES.length && t >= STORM_STRIKES[stormNextIdx]) {
+    const idx = stormNextIdx;
     stormNextIdx++;
-    fireLightningFlash();
+    fireLightningFlash(idx);
   }
 }
-function fireLightningFlash() {
+function fireLightningFlash(idx) {
+  const lx = (idx != null && STORM_STRIKE_X[idx] != null) ? STORM_STRIKE_X[idx] : 50;
   ["lightningFlash", "lightningLift"].forEach(function(id){
     const d = $(id); if (!d) return;
+    d.style.setProperty("--lx", lx + "%"); /* this strike's sky position — the flash breaks from there, not everywhere at once */
     d.classList.remove("on");
     void d.offsetWidth; /* restart the flicker from frame one, even back-to-back */
     d.classList.add("on");
   });
+  /* the strike also drives the positional rig: a cool blue-white
+     sky light at the strike's own x — street reflection and top
+     rims shaped like the flicker itself (two humps on the 7–18%
+     and 46–58% beats), a gentle far-side shadow, and the grade
+     breathing a touch deeper at the edges */
+  castLight({ x: lx, y: 8, rgb: "214,232,255", peak: .55, dur: 460, reflect: .8, rim: .9, shadow: .45, grade: .8,
+    shape: [[0, 0], [.07, 1], [.18, 1], [.32, .14], [.46, .55], [.58, .5], [1, 0]] });
 }
 /* the flash pair clears its class when the flicker ends, so no
    overlay ever lingers over the scene */
@@ -2131,6 +2175,102 @@ function fireLightningFlash() {
   const d = document.getElementById(id);
   if (d) d.addEventListener("animationend", function(){ d.classList.remove("on"); });
 });
+/* ================= THE POSITIONAL LIGHT RIG =================
+   castLight(o) — o = { x, y, rgb, peak, dur, reflect, rim,
+   shadow, grade, shape }: light from ONE point of the scene
+   (x/y in scene %), in one color (rgb as an "r,g,b" string),
+   for dur ms. The falloff lives in the gradients: #lightGlow
+   burns brightest at the source and dies with distance;
+   #lightReflect smears the color down the wet cobblestones
+   under the source; each anchor's .rimfx catches an edge-only
+   rim on the side FACING the source, stronger on the nearer
+   fighter; #shadowSide deepens the side AWAY from the source
+   (subtle — its on-screen alpha never passes ~.18); #gradeDeep
+   breathes the vignette a touch deeper when grade > 0. Every
+   envelope is WAAPI with fill both and self-cleans on finish,
+   so the pause paths' document.getAnimations() sweeps freeze
+   the rig mid-state exactly like flashAt, and a fresh call on
+   a layer cancels that layer's running envelope first —
+   back-to-back events restart clean, leaving opacity 0 and no
+   residue. Presentation only: nothing here touches a number,
+   a timer or a sound. ---------------------------------------- */
+function lightEnvelope(el, peak, dur, shape) {
+  if (!el || !(peak > 0)) return;
+  try { el.getAnimations().forEach(function(a){ try { a.cancel(); } catch(e) {} }); } catch(e) {}
+  let kfs;
+  if (shape) {
+    kfs = shape.map(function(p){ return { opacity: peak * p[1], offset: p[0] }; });
+  } else {
+    kfs = [ { opacity: 0, offset: 0 }, { opacity: peak, offset: .18 },
+            { opacity: peak * .55, offset: .55 }, { opacity: 0, offset: 1 } ];
+  }
+  try {
+    const an = el.animate(kfs, { duration: dur, easing: "ease-out", fill: "both" });
+    an.onfinish = function(){ try { an.cancel(); } catch(e) {} el.style.opacity = "0"; };
+  } catch(e) { el.style.opacity = "0"; }
+}
+function castLight(o) {
+  if (!o) return;
+  const rgb = o.rgb || "255,255,255";
+  const peak = (o.peak == null ? .7 : o.peak);
+  const dur = o.dur || 600;
+  const reflect = o.reflect || 0, rim = o.rim || 0, shadow = o.shadow || 0;
+  const shape = o.shape || null;
+  const g = $("lightGlow");
+  if (g) {
+    g.style.background = "radial-gradient(circle at " + o.x + "% " + o.y + "%, rgba(" + rgb + ",.95) 0%, rgba(" + rgb + ",.5) 30%, rgba(" + rgb + ",.18) 52%, transparent 72%)";
+    lightEnvelope(g, peak, dur, shape);
+  }
+  if (reflect > 0) {
+    const r = $("lightReflect");
+    if (r) {
+      r.style.left = o.x + "%";
+      r.style.background = "radial-gradient(ellipse at 50% 0%, rgba(" + rgb + ",.8) 0%, rgba(" + rgb + ",.32) 45%, transparent 72%)";
+      lightEnvelope(r, peak * reflect, dur, shape);
+    }
+  }
+  if (rim > 0) {
+    [["anchorL", 27], ["anchorR", 73]].forEach(function(cfg){
+      const a = $(cfg[0]); if (!a) return;
+      const rimEl = a.querySelector(".rimfx"); if (!rimEl) return;
+      const cx = cfg[1];
+      const factor = Math.max(.12, 1 - Math.abs(o.x - cx) / 85); /* the nearer fighter catches the stronger rim */
+      let dir;
+      if (o.y <= 30) dir = "180deg";            /* source above (lightning): the top edge catches it */
+      else if (o.x < cx) dir = "90deg";         /* source left of the figure: its left edge */
+      else if (o.x > cx) dir = "270deg";        /* source right: its right edge */
+      else dir = "180deg";
+      rimEl.style.background = "linear-gradient(" + dir + ", rgba(" + rgb + ",.95) 0%, rgba(" + rgb + ",.4) 22%, transparent 45%)";
+      lightEnvelope(rimEl, peak * rim * factor, dur, shape);
+    });
+  }
+  if (shadow > 0) {
+    const s = $("shadowSide");
+    if (s) {
+      if (o.x < 45) s.style.background = "linear-gradient(90deg, transparent 46%, rgba(2,2,10,.85) 100%)";
+      else if (o.x > 55) s.style.background = "linear-gradient(90deg, rgba(2,2,10,.85) 0%, transparent 54%)";
+      else s.style.background = "linear-gradient(90deg, rgba(2,2,10,.7) 0%, transparent 30%, transparent 70%, rgba(2,2,10,.7) 100%)";
+      lightEnvelope(s, Math.min(peak * shadow, .21), dur, shape); /* capped: the far edge never darkens past ~.18 on screen */
+    }
+  }
+  if (o.grade > 0) {
+    const gd = $("gradeDeep");
+    if (gd) lightEnvelope(gd, Math.min(.3, .3 * o.grade), dur, shape);
+  }
+}
+function hexToRgbStr(hex) {
+  const n = parseInt(String(hex).slice(1), 16);
+  return ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255);
+}
+/* castLight standing on a fighter's TRUE figure (identity side
+   resolution, the same rule every detonation visual follows) */
+function castLightAtFigure(f, rgb, opts) {
+  opts = opts || {};
+  opts.x = sceneSideOf(f) === "left" ? 27 : 73;
+  if (opts.y == null) opts.y = 51;
+  opts.rgb = rgb;
+  castLight(opts);
+}
 /* ---------- SPECIAL LIGHT SPILL — at a detonation the caster's
    side of the scene lights up in their hand-fire color: one radial
    glow centered on the caster's TRUE FIGURE (identity anchors —
@@ -2142,10 +2282,10 @@ function fireLightningFlash() {
    the class comes off — no residue, and back-to-back specials each
    get their own clean run in their own color and position. ------ */
 const SPILL_COLORS = {
-  sword: "radial-gradient(circle, rgba(110,193,255,.85) 0%, rgba(110,193,255,.38) 42%, transparent 70%)",
-  mage:  "radial-gradient(circle, rgba(255,138,58,.85) 0%, rgba(255,138,58,.38) 42%, transparent 70%)",
-  surge: "radial-gradient(circle, rgba(46,230,200,.85) 0%, rgba(46,230,200,.38) 42%, transparent 70%)",
-  void:  "radial-gradient(circle, rgba(165,92,255,.85) 0%, rgba(165,92,255,.38) 42%, transparent 70%)"
+  sword: "radial-gradient(circle, rgba(110,193,255,.85) 0%, rgba(110,193,255,.38) 42%, transparent 62%)",
+  mage:  "radial-gradient(circle, rgba(255,138,58,.85) 0%, rgba(255,138,58,.38) 42%, transparent 62%)",
+  surge: "radial-gradient(circle, rgba(46,230,200,.85) 0%, rgba(46,230,200,.38) 42%, transparent 62%)",
+  void:  "radial-gradient(circle, rgba(165,92,255,.85) 0%, rgba(165,92,255,.38) 42%, transparent 62%)"
 };
 function startSpillGlow(f) {
   const d = $("spillGlow"); if (!d) return;
@@ -3581,6 +3721,11 @@ function gleamSweep(el, dur, delay) {
 function raiseWall(f, kind, dur) {
   clearWall(f);
   f.wall = { kind: kind, until: S.gtime + dur };
+  /* every wall rise joins the light rig at the CASTER, in the
+     wall's own palette — Iron Wall / Wall of Flame / Static Wall
+     / Event Horizon all enter through here */
+  castLightAtFigure(f, kind === "iron" ? "167,176,186" : kind === "flame" ? "255,138,58" : kind === "static" ? "46,230,200" : "165,92,255",
+    { peak: .5, dur: 600, reflect: .6, rim: .6, shadow: .3 });
   const c = figureCenter(f);
   const d = document.createElement("div");
   d.className = "wallpanel " + kind;
@@ -4495,6 +4640,7 @@ function resolveOrb(f, foe, orb, done) {
          in tickStatus — bypasses the pool, can KO, cleansable) */
       foe.needles = { per: orb.a * ocMult, turns: orb.b }; foe.needlesT = 0;
       needleVolley(f, foe); /* the fanning volley streaks in first... */
+      castLightAtFigure(foe, "167,176,186", { peak: .3, dur: 450, reflect: .5, rim: .5, shadow: .2 }); /* a small grey kiss of light where the volley lands */
       schedule(.3, function(){ if (foe.needles && !foe.needleEl) attachNeedleVisual(foe); }, true); /* ...then the needles stick and quiver (state and ticks are untouched — only the cluster's entrance is staged) */
       sfx.impact("Metal");
       sfx.needleTicks();
@@ -4542,6 +4688,7 @@ function resolveOrb(f, foe, orb, done) {
         sfx.steal();
         /* the stolen energy visibly streams across the arena in
            an arc from the victim's dome to the caster's */
+        castLightAtFigure(f, "167,176,186", { peak: .45, dur: 550, reflect: .6, rim: .6, shadow: .25 }); /* the leech arc lights the caster as the pool crosses */
         const lv = figureCenter(foe), lm = figureCenter(f);
         moteArc(lv.x, lv.y - 20, lm.x, lm.y - 20, "#7cc4ff", 12, 620);
         const vc2 = centerOf(fighterEl(foe)); pop(vc2.x, vc2.y - 40, "-" + stolenPts + "<small>SHIELD</small>", "#aee6ff");
@@ -4594,6 +4741,7 @@ function resolveOrb(f, foe, orb, done) {
       takenIdx.forEach(function(idx){ fizzleIn(f, idx, 4.5); }); /* the standard steal clock */
       for (let i = 0; i < 3; i++) if (!f.slots[i]) scheduleRefill(f, i); /* untouched slots refill normally (a pending refill from the cast slot no-ops on a filled slot) */
       const c = centerOf(fighterEl(f)); pop(c.x, c.y - 30, "ROW STOLEN", orbAccent(orb), 18);
+      castLightAtFigure(f, "167,176,186", { peak: .5, dur: 600, reflect: .6, rim: .6, shadow: .3 }); /* the drag-home lights the caster as the stolen row lands */
       sfx.steal(); sfx.shatter();
       renderOrbRow(f); renderOrbRow(foe);
       break;
@@ -4633,6 +4781,7 @@ function resolveOrb(f, foe, orb, done) {
         scheduleRefill(foe, i);
       });
       if (burned) { sfx.shatter(); sfx.impact("Fire"); renderOrbRow(foe); }
+      castLightAtFigure(foe, "255,138,58", { peak: .55, dur: 600, reflect: .7, rim: .7, shadow: .3 }); /* the row eruption lights the victim's side of the street orange */
       dmg = dealDamage(f, foe, orb.a * buffMult, { color: orbAccent(orb), label: "CINDER BURN", el: "Fire" });
       f.buff = 0;
       break;
@@ -4734,6 +4883,7 @@ function resolveOrb(f, foe, orb, done) {
          no regen follows and the strip shows no shield. NO
          health damage. */
       f.overUntil = S.gtime + orb.a;
+      castLightAtFigure(foe, "46,230,200", { peak: .6, dur: 600, reflect: .7, rim: .7, shadow: .35 }); /* the row-shatter blast burns teal over the victim */
       const ocFig = figureCenter(foe);
       const ocRing = fxEl("shockring", ocFig.x, ocFig.y + ocFig.r.height * .42);
       ocRing.style.setProperty("--fc", "#2ee6c8");
@@ -4829,6 +4979,7 @@ function resolveOrb(f, foe, orb, done) {
         if (foe.slots[gi] && foe.formAt && foe.formAt[gi] > S.gtime) foe.formAt[gi] += 2;
       }
       attachGravVisual(foe); /* the field tears open over the victim on the spot (syncGravVisual keeps and drops it) */
+      castLightAtFigure(foe, "165,92,255", { peak: .4, dur: 1200, reflect: .6, rim: .6, shadow: .3 }); /* a low, long violet breath while the well holds */
       sfx.voidCrush();
       const gw = centerOf(fighterEl(foe)); pop(gw.x, gw.y + 44, "GRAVITY WELL!", orbAccent(orb), 18);
       renderHUD();
@@ -4871,6 +5022,7 @@ function resolveOrb(f, foe, orb, done) {
          always runs its full span. */
       if (f.shieldLvl <= 0) { f.shieldLvl = 1; }
       foe.tether = { per: orb.a * ocMult, turns: orb.b }; foe.tetherT = 0;
+      castLightAtFigure(foe, "165,92,255", { peak: .4, dur: 1200, reflect: .6, rim: .6, shadow: .3 }); /* the tether binds in a low, long violet light on the victim */
       const vt1 = figureCenter(foe), vt2 = figureCenter(f);
       moteArc(vt1.x, vt1.y - 10, vt2.x, vt2.y - 10, "#a55cff", 12, 620); /* the tether lashes across the arena as it binds */
       handFlareAt(vt1.x, vt1.y, "#a55cff", 190, 1.5, 460);
@@ -5103,6 +5255,11 @@ function detImpact(f, foe) {
      palette entries stay in the palette, uncalled) */
   flashAt(vc.x, vc.y, SPECIAL_COLORS[f.key], 540, $("detLayer"));
   detImpactBurst(f, vc); /* ONE big central burst on the victim at the strike */
+  /* REAL LIGHT AT THE IMPACT: the rig burns in the CASTER's
+     identity color over the VICTIM's true figure, peaking with
+     the chunk — reflection under the victim, the victim's rim
+     strongest, a breath of far-side shadow, the grade deepening */
+  castLightAtFigure(foe, hexToRgbStr(SPECIAL_COLORS[f.key]), { peak: .9, dur: 700, reflect: .9, rim: 1, shadow: .5, grade: .8 });
   /* CINEMATIC IMPACT: a shockwave ring rolls out across the
      ground from the victim's feet and debris / embers burst off
      the figure — all at the strike instant, in step with the
@@ -5511,12 +5668,18 @@ function bzkSpill(inner, mid) {
    Bomb once at detonation */
 function bzkFlashPulse(red) {
   const d = $("bzkFlash"); if (!d) return;
+  /* the flash now burns FROM the orb itself (mid-arena, 50% 51%)
+     and dies by ~68% instead of washing the whole frame */
   d.style.background = red
-    ? "radial-gradient(circle at 50% 45%, rgba(255,255,255,.98) 0%, rgba(255,190,180,.92) 55%, rgba(255,90,70,.78) 100%)"
-    : "radial-gradient(circle at 50% 45%, rgba(255,255,244,.98) 0%, rgba(255,242,170,.92) 55%, rgba(255,220,90,.78) 100%)";
+    ? "radial-gradient(circle at 50% 51%, rgba(255,255,255,.98) 0%, rgba(255,190,180,.92) 38%, rgba(255,90,70,.55) 55%, transparent 68%)"
+    : "radial-gradient(circle at 50% 51%, rgba(255,255,244,.98) 0%, rgba(255,242,170,.92) 38%, rgba(255,220,90,.55) 55%, transparent 68%)";
   d.classList.remove("on");
   void d.offsetWidth;
   d.classList.add("on");
+  /* ...and the rig answers from the same point, in the kind's
+     color: mid-arena street reflection, rims on both fighters,
+     a light edge shadow, the grade breathing with the flash */
+  castLight({ x: 50, y: 51, rgb: red ? "255,59,48" : "255,217,74", peak: .85, dur: 520, reflect: .8, rim: .8, shadow: .5, grade: .7 });
 }
 (function(){
   const d = document.getElementById("bzkFlash");
@@ -6669,6 +6832,9 @@ function fizzleDissolve(loser, clearShade) {
   const pal = DET_PALETTES[loser.key];
   const c = figureCenter(loser);
   sfx.deathFizzle(); /* the magical sizzle over the dissolution */
+  /* one soft breath of real light at the fizzle, in the loser's
+     own hand-fire color — the street answers the shining star */
+  castLightAtFigure(loser, hexToRgbStr(pal.main), { peak: .35, dur: 1300, reflect: .7, rim: .5, shadow: .3 });
   /* the veil: fades in over the figure as the fizzle burns, so
      the figure dissolves beneath the sparks — and stays, holding
      the figure gone for the rest of the ending */
