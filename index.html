@@ -74,9 +74,9 @@
      underneath as poster/fallback so the fighters paint from frame
      one and the stage is never empty if the film cannot play. The
      film carries its own rain, embers and wind — there is no CSS
-     weather layer and no fixed palm glows (the hands move). The
-     special / knockback clips still play one at a time over the
-     scene and unload after. ------ */
+     weather layer and no fixed palm glows (the hands move). No
+     character clip plays over the scene anymore — the buckle,
+     knees and verdict staging are scene-layer treatments. ------ */
   #stage { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column;
     background: linear-gradient(180deg, #070512 0%, #0d0a20 42%, #080614 58%, #05030e 100%); }
   /* Full-viewport blurred world backdrop — the approved scene STILL
@@ -131,9 +131,12 @@
   #sceneVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
     z-index: 1; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
   #sceneVid.on { opacity: 1; }
-  /* the special-cast / knockback clips are portrait films (272x360):
-     the clip player keeps that exact portrait frame, centered over the
-     still scene, and fades back out to the standing fighters */
+  /* the clip player keeps the portrait frame the old special-cast /
+     knockback films used (272x360), centered over the still scene.
+     No film plays on it in normal play anymore — the buckle, knees
+     and verdict staging are all scene-layer treatments now — so it
+     sits empty and invisible; the element and its queue machinery
+     remain as inert plumbing (resetClips still clears it). */
   #vidClip { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
     width: min(100vw, 75.5dvh); aspect-ratio: 272 / 360; object-fit: cover;
     z-index: 7; pointer-events: none; box-shadow: 0 0 60px rgba(0,0,0,.85);
@@ -327,6 +330,16 @@
   .pop small { font-size: 14px; display: block; text-align: center; letter-spacing: .14em; }
   .dustcloud { position: absolute; border-radius: 50%; transform: translate(-50%,-50%);
     background: radial-gradient(circle, rgba(214,196,160,.75), rgba(214,196,160,0) 68%); }
+  /* FIGURE SHADE — the scene-layer overlay the buckle and knees
+     treatments stage on: a soft dark shade wrapped over a fighter's
+     baked-in film figure (sized from that figure's anchor box). The
+     treatments sink and squash the shade over the figure — the
+     stagger / drop reads on the living scene itself, with NO film
+     on the clip player and no second video element. One-shot WAAPI,
+     created and removed by figureShade() and its callers. */
+  .figshade { position: absolute; border-radius: 50%; pointer-events: none;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(ellipse at 50% 46%, rgba(3,1,12,0) 30%, rgba(3,1,12,.52) 66%, rgba(3,1,12,0) 88%); }
   /* hand flare — a transient flame glow centred on a point: the
      in-hand conjure flare (fire-hand palm + the off-hand glow above
      it). One-shot WAAPI, self-removing. */
@@ -345,38 +358,40 @@
      visuals, self-removing. The per-caster palette rides in as
      --fc (main), --fcsoft and --fcglow. */
   .detfx { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
-  .spike { width: 11px; height: 62px; margin: -31px 0 0 -5.5px;
+  .spike { width: 14px; height: 76px; margin: -38px 0 0 -7px;
     background: linear-gradient(180deg, #ffffff 0%, #cfeeff 34%, var(--sc, #8fd0ff) 78%, transparent 100%);
     clip-path: polygon(50% 0, 88% 30%, 64% 100%, 36% 100%, 12% 30%);
     filter: drop-shadow(0 0 7px var(--sc, #8fd0ff)); }
-  .fireball { width: 15px; height: 34px; margin: -17px 0 0 -7.5px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  .fireball { width: 19px; height: 42px; margin: -21px 0 0 -9.5px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
     background: radial-gradient(circle at 50% 78%, #fff3b0 0%, #ffb03a 34%, #ff6a2a 68%, rgba(255,60,10,0) 100%);
     filter: drop-shadow(0 0 9px rgba(255,110,40,.85)); }
-  .burst { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  .burst { width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, #cfeeff 30%, rgba(140,200,255,.35) 60%, transparent 72%); }
   .burst.fire { background: radial-gradient(circle, #fff3b0 0%, #ffb03a 34%, rgba(255,90,20,.4) 62%, transparent 75%); }
+  /* the ONE big central burst on the victim at the strike moment */
+  .burst.bigburst { width: 170px; height: 170px; margin: -85px 0 0 -85px; }
   /* the ring of translucent fire around the caster: a soft-banded
      annulus (transparent heart, glowing rim) plus a wide halo —
      screen-blended so the fighter shows THROUGH the flames */
-  .firering { width: 232px; height: 232px; margin: -116px 0 0 -116px; border-radius: 50%;
+  .firering { width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%;
     background: radial-gradient(circle, transparent 50%, var(--fcsoft, rgba(140,200,255,.32)) 66%, var(--fc, #8fd0ff) 84%, transparent 97%);
     box-shadow: 0 0 46px 12px var(--fcglow, rgba(140,200,255,.45)), inset 0 0 46px 8px var(--fcglow, rgba(140,200,255,.45));
     mix-blend-mode: screen; }
-  .ringhalo { width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%;
+  .ringhalo { width: 430px; height: 430px; margin: -215px 0 0 -215px; border-radius: 50%;
     background: radial-gradient(circle, transparent 52%, var(--fcsoft, rgba(140,200,255,.32)) 76%, transparent 95%);
     mix-blend-mode: screen; }
   /* small flame tongues licking up around the ring's rim */
-  .ringember { width: 13px; height: 24px; margin: -12px 0 0 -6px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  .ringember { width: 16px; height: 30px; margin: -15px 0 0 -8px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
     background: radial-gradient(circle at 50% 78%, #ffffff 0%, var(--fc, #8fd0ff) 48%, transparent 80%);
     filter: drop-shadow(0 0 6px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
   /* the beam: a straight column of glowing light rising from the
      caster to the top of the arena — anchored at its base point
      (the element's box extends upward from the caster, and the
      WAAPI scaleY grows it from that base) */
-  .beam { width: 30px; height: 660px; margin: -660px 0 0 -15px; border-radius: 50%;
+  .beam { width: 54px; height: 660px; margin: -660px 0 0 -27px; border-radius: 50%;
     transform-origin: 50% 100%;
     background: linear-gradient(90deg, transparent, var(--fc, #8fd0ff) 28%, #ffffff 50%, var(--fc, #8fd0ff) 72%, transparent);
-    filter: drop-shadow(0 0 20px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
+    filter: drop-shadow(0 0 30px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
   .beamflare { width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, var(--fc, #8fd0ff) 42%, transparent 72%);
     mix-blend-mode: screen; }
@@ -1305,12 +1320,18 @@ const FIGHTERS = {
    The battle stage is the living-scene film — both fighters in battle
    stances, far apart, one hand waving. Orb fires are animated by the
    ORB itself, and the fighters hold their ground in the film.
-   A filmed clip plays ONLY as the staging base for the sinking
-   dips (the below-half buckle, the KO knees hold) and the victory
-   pose. The old attack clips are no longer loaded or played, the
-   special cast films no longer play at cast time, and the crit
-   slide / get-up treatment that once borrowed these bases was cut
-   whole by Jimmy's order (2026-12-14 evening). */
+   NO filmed character clip plays in normal play anymore (Jimmy's
+   order, 2026-12-14 late): the special's cast films were cut first,
+   and the last film paths — the below-half buckle, the KO knees
+   hold and the endMatch verdict staging, which borrowed the cast
+   films as dip bases on the #vidClip player — are now SCENE-LAYER
+   treatments (a sinking shade over the fighter's baked-in film
+   figure, plus dust / a winner's flare; see stageBuckle /
+   stageKnees / endMatch). playClip() therefore has NO callers in
+   normal play; the player and its queue machinery stay in place
+   only as inert plumbing (resetClips still clears it at match
+   start). The table below is now just the record of which film
+   files exist and which must never play. */
 const CLIPS = {
   sword: {
     specialCast:"v-c2eb511634.mp4",
@@ -1325,32 +1346,29 @@ const CLIPS = {
        stage on it (see stageBuckle / stageKnees): no filmed fall
        exists for him — that footage is owed to the 2026-12-17
        re-films. */
-    knockback:  "v-c2eb511634.mp4", /* dip base only — the buckle and knees sinking dips stage on it */
+    knockback:  "v-c2eb511634.mp4", /* UNPLAYED — was the buckle/knees dip base; both treatments are scene-layer now */
     getup:      null, /* no filmed rise exists; the get-up treatment was cut whole with the slide (Jimmy, 2026-12-14 evening) */
-    ko:         "v-c2eb511634.mp4", /* treatment base only — his KO fall is the dip treatment in stageKnees */
-    victory:    "v-c2eb511634.mp4"    /* fallback - no dedicated victory clip yet */
+    ko:         "v-c2eb511634.mp4", /* UNPLAYED — was the knees treatment base; the knees dip is a scene-layer shade now */
+    victory:    "v-c2eb511634.mp4"    /* UNPLAYED — the points verdict stages a scene-layer flare on the winner now */
   },
   mage: {
     specialCast:"v-e26293f686.mp4",
-    knockback:  "v-240f349657.mp4",  /* dip base only — she has NO down footage at all (she never leaves her feet in any film on disk); the buckle and knees sinking dips stage on this base, and filmed falls are owed to the 2026-12-17 re-films */
+    knockback:  "v-240f349657.mp4",  /* UNPLAYED — was the buckle/knees dip base; both treatments are scene-layer now (she has no down footage at all; filmed falls are owed to the 2026-12-17 re-films) */
     getup:      null, /* no filmed rise exists; the get-up treatment was cut whole with the slide (Jimmy, 2026-12-14 evening) */
-    ko:         "v-240f349657.mp4",  /* treatment base only — her KO fall is the dip treatment in stageKnees */
-    victory:    "v-e26293f686.mp4"  /* fallback - no dedicated victory clip yet */
+    ko:         "v-240f349657.mp4",  /* UNPLAYED — was the knees treatment base; the knees dip is a scene-layer shade now */
+    victory:    "v-e26293f686.mp4"  /* UNPLAYED — the points verdict stages a scene-layer flare on the winner now */
   }
 };
-/* playback windows inside each clip: the effect resolves at the
-   impact moment, then the stage settles back to the still scene.
-   NO-WEAPONS TRIMS (2026-12-14, Jimmy's ruling — no weapon visible
-   anywhere): the clips that still play were head-trimmed to their
-   first fully weaponless frame and every beat below re-keyed by
-   the trimmed amount, so the gameplay timing is unchanged —
+/* playback windows inside each clip — RETAINED BUT UNUSED: no
+   clip plays in normal play anymore (see the FILM CLIPS header),
+   so nothing reads this table; it stays as the record of the
+   windows the films were cut to. NO-WEAPONS TRIMS (2026-12-14,
+   Jimmy's ruling — no weapon visible anywhere): the films were
+   head-trimmed to their first fully weaponless frame and every
+   beat below re-keyed by the trimmed amount —
    swordsman-special −1.72s (frame 103: the broadsword's last frame
    out), mage-attack −2.0s (frame 120: the rapier blade gone).
-   Windows that differ per fighter carry Sword/Mage variants;
-   clipTiming() picks the one for the fighter whose clip is
-   playing. The buckle / knees dip treatments pass their
-   own short inline windows — their beats are the treatments', not
-   the films'. The banned wall films' windows are gone with them. */
+   The banned wall films' windows are gone with them. */
 const CLIP_TIMING = {
   specialCastSword:{ impact: 2.18, end: 4.28 }, /* was 3.9/6.0 before the 1.72s trim */
   specialCastMage: { impact: 3.9, end: 6.0 },
@@ -1522,6 +1540,17 @@ function saveRecord(){ try { localStorage.setItem("orbfallDuelRecord", JSON.stri
 function rnd(a, b){ return a + Math.random() * (b - a); }
 function rndi(a, b){ return Math.floor(rnd(a, b + 1)); }
 function fighterEl(f){ return $(f.side === "left" ? "anchorL" : "anchorR"); }
+/* THE TRUE FILM FIGURE — the scene film always shows BlackJack at
+   anchorL (x≈27%) and Sayj at anchorR (x≈73%), whichever side each
+   is playing FROM: fighterEl() above is side-based (the player is
+   always "left", the bot always "right"), so the two disagree
+   whenever the player picks Sayj. The detonation presentation and
+   the scene-layer buckle / knees treatments anchor HERE, keyed by
+   fighter identity, so the ring always surrounds the real caster
+   and the rain always falls on the real victim. (Orb-path
+   positioning keeps fighterEl — untouched.) */
+function figureEl(f){ return $(f.key === "sword" ? "anchorL" : "anchorR"); }
+function figureCenter(f){ return centerOf(figureEl(f)); }
 function foeOf(f){ return f === S.player ? S.bot : S.player; }
 function schedule(delay, fn, orbBound){ S.events.push({ at: S.gtime + delay, fn: fn, orbBound: !!orbBound }); }
 function centerOf(el){ const r = el.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2, r: r }; }
@@ -2095,8 +2124,13 @@ function dealDamage(att, def, amount, opts) {
       flashAt(rc.x, rc.y, "#57b6ff", 130);
     }
   }
-  const c = centerOf(fighterEl(def));
-  pop(c.x, c.y - 30, "-" + amount + (opts.label ? "<small>" + opts.label + "</small>" : ""), opts.color || "#ff8a7a");
+  /* opts.pos: an optional stamp position override (the special's
+     hit passes the victim's TRUE film-figure center — see
+     figureCenter); orb hits omit it and keep the side-based
+     anchor. opts.size: an optional larger stamp (the special's
+     hit renders at 36px). */
+  const c = opts.pos || centerOf(fighterEl(def));
+  pop(c.x, c.y - 30, "-" + amount + (opts.label ? "<small>" + opts.label + "</small>" : ""), opts.color || "#ff8a7a", opts.size);
   flashAt(c.x, c.y, opts.color || "#ff6a2a", 150);
   shakeFighter(def, amount >= 14);
   sfx.impact(opts.el); /* the hit speaks the orb's element family */
@@ -2114,14 +2148,31 @@ function dealDamage(att, def, amount, opts) {
    that fighter's knees buckle ONCE per match: a brief stagger, then
    they fight on. A single blow that takes them from above half
    straight to zero skips the buckle — the defeat sequence below
-   owns that fall. Staging, from the footage on disk: NEITHER
-   fighter has stagger footage (BlackJack's only fall film was
-   the building knock, banned 2026-12-14; Sayj has no fall
-   footage at all), so BOTH buckles are the same clip-layer
-   treatment: the fighter's own cast film plays under a quick
-   sinking dip — down at the knees and back up, dust at their
-   feet. The closest honest staging until a filmed stagger
-   exists; approximate, and owed to the 2026-12-17 re-films. */
+   owns that fall. Staging: NEITHER fighter has stagger footage
+   (BlackJack's only fall film was the building knock, banned
+   2026-12-14; Sayj has no fall footage at all), so the buckle is a
+   SCENE-LAYER treatment (Jimmy's order — no filmed character clip
+   plays around a special, or anywhere, anymore): a soft shade
+   wrapped over the victim's true film figure sinks and squashes
+   in a quick dip — down at the knees and back up over ~0.6s —
+   with the buckle grunt and a dust burst at their feet. The
+   fighter stays baked into the living scene film throughout; the
+   clip player is never touched. The closest honest staging until
+   a filmed stagger exists; owed to the 2026-12-17 re-films. */
+/* a soft shade overlay wrapped over a fighter's baked-in film
+   figure (sized from the figure's anchor box) — the stage the
+   buckle and knees dips play on. Lives in the fx layer, one-shot,
+   removed by its callers. */
+function figureShade(f) {
+  const c = figureCenter(f);
+  const d = document.createElement("div");
+  d.className = "figshade";
+  d.style.left = c.x + "px"; d.style.top = c.y + "px";
+  d.style.width = Math.round(c.r.width * 1.2) + "px";
+  d.style.height = Math.round(c.r.height * 1.04) + "px";
+  fx().appendChild(d);
+  return d;
+}
 function noteHpDrop(f, before) {
   if (!f || f.buckled) return;
   const half = f.maxhp / 2;
@@ -2132,21 +2183,19 @@ function noteHpDrop(f, before) {
 }
 function stageBuckle(f) {
   if (S.over || S.defeat) return;
-  playClip(CLIPS[f.key].knockback, { impact: .06, end: .68 }, {
-    onImpact: function() {
-      playGrunt(f.key, "buckle"); /* the strained moan as the knees give */
-      const v = $("vidClip");
-      try {
-        v.animate([
-          { transform: "translate(-50%,-50%) translateY(0px) scaleY(1)" },
-          { transform: "translate(-50%,-50%) translateY(17px) scaleY(.955)", offset: .45 },
-          { transform: "translate(-50%,-50%) translateY(0px) scaleY(1)" }
-        ], { duration: 620, easing: "ease-in-out" });
-      } catch(e) {}
-      const c = centerOf(fighterEl(f));
-      dustBurst(c.x, c.y + c.r.height * .38, .7);
-    }
-  });
+  playGrunt(f.key, "buckle"); /* the strained moan as the knees give */
+  const shade = figureShade(f);
+  try {
+    const an = shade.animate([
+      { transform: "translate(-50%,-50%) translateY(0px) scaleY(1)", opacity: 0 },
+      { transform: "translate(-50%,-50%) translateY(6px) scaleY(.985)", opacity: .55, offset: .18 },
+      { transform: "translate(-50%,-50%) translateY(17px) scaleY(.93)", opacity: .95, offset: .45 },
+      { transform: "translate(-50%,-50%) translateY(0px) scaleY(1)", opacity: 0 }
+    ], { duration: 620, easing: "ease-in-out" });
+    an.onfinish = function(){ shade.remove(); };
+  } catch(e) { shade.remove(); }
+  const c = figureCenter(f);
+  dustBurst(c.x, c.y + c.r.height * .38, .7);
 }
 function healFighter(f, amount) {
   amount = Math.round(amount);
@@ -2566,7 +2615,7 @@ function startDetonation(f) {
   const foe = foeOf(f);
   renderHUD();
   pendingDetonations++;
-  const cc = centerOf(fighterEl(f));
+  const cc = figureCenter(f);
   pop(cc.x, cc.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", SPECIAL_COLORS[f.key], 23, $("detLayer"));
   detRingVisual(f);         /* the sequence starts: the ring surrounds the caster... */
   detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
@@ -2602,13 +2651,14 @@ function detonationImpact(f, foe) {
    same values and pass-through rules as ever. Through ring and
    beam the victim's health does not move. */
 function detImpact(f, foe) {
-  const vc = centerOf(fighterEl(foe));
+  const vc = figureCenter(foe);
   if (f.key === "mage") sfx.fireDetonate(); else sfx.detonate(); /* his: the crystalline detonate boom; hers: the roaring fire boom */
-  flashAt(vc.x, vc.y, SPECIAL_COLORS[f.key], 350, $("detLayer"));
-  shakeStage(430, 6);
+  flashAt(vc.x, vc.y, SPECIAL_COLORS[f.key], 540, $("detLayer"));
+  detImpactBurst(f, vc); /* ONE big central burst on the victim at the strike */
+  shakeStage(215, 7); /* a short, hard jolt — the heaviest hit in the game */
   if (foe.hp > 0) {
     if (f.key === "mage") {
-      const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: SPECIAL_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, snap: true, el: "Fire" });
+      const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: SPECIAL_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, snap: true, el: "Fire", pos: vc, size: 36 });
       if (dealt > 0 && foe.hp > 0) {
         /* the sky fire sets the victim burning — the ordinary dot
            system, so it ticks on game time, shows the BURN chip,
@@ -2619,9 +2669,20 @@ function detImpact(f, foe) {
         renderHUD();
       }
     } else {
-      dealDamage(f, foe, SPECIAL_DAMAGE, { color: SPECIAL_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, snap: true, el: "Light" });
+      dealDamage(f, foe, SPECIAL_DAMAGE, { color: SPECIAL_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, snap: true, el: "Light", pos: vc, size: 36 });
     }
   }
+}
+/* THE CENTRAL BURST — one big (~170px) burst blooms on the victim's
+   true figure at the exact strike moment, over the rain's smaller
+   per-strike bursts: the visual exclamation point of the impact. */
+function detImpactBurst(f, vc) {
+  const b = detEl(f.key === "mage" ? "burst fire bigburst" : "burst bigburst", vc.x, vc.y);
+  detAnim(b, [
+    { transform: "scale(.3)", opacity: 0 },
+    { transform: "scale(1)", opacity: 1, offset: .25 },
+    { transform: "scale(1.6)", opacity: 0 }
+  ], { duration: 420, easing: "ease-out" });
 }
 /* ================= DETONATION VISUALS — RING / BEAM / RAIN, FAST =================
    One-shot WAAPI elements in #detLayer (the top layer, composited
@@ -2667,26 +2728,26 @@ function shakeStage(dur, mag) {
    ~0.7s as the beam fires — no 1.5s hold, and the battle runs
    live underneath the whole time. */
 function detRingVisual(f) {
-  const c = centerOf(fighterEl(f));
+  const c = figureCenter(f);
   const halo = detEl("ringhalo", c.x, c.y);
   detPalette(halo, f.key);
   detAnim(halo, [
     { transform: "scale(.8)", opacity: 0 },
-    { transform: "scale(1)", opacity: .38, offset: .22 },
-    { transform: "scale(1.05)", opacity: .3, offset: .6 },
+    { transform: "scale(1)", opacity: .5, offset: .22 },
+    { transform: "scale(1.05)", opacity: .4, offset: .6 },
     { transform: "scale(1.08)", opacity: 0 }
   ], { duration: 900, easing: "ease-out" });
   const ring = detEl("firering", c.x, c.y);
   detPalette(ring, f.key);
   detAnim(ring, [
     { transform: "rotate(0deg) scale(.82)", opacity: 0 },
-    { transform: "rotate(7deg) scale(1.02)", opacity: .92, offset: .18 },
-    { transform: "rotate(16deg) scale(.98)", opacity: .82, offset: .55 },
+    { transform: "rotate(7deg) scale(1.02)", opacity: 1, offset: .18 },
+    { transform: "rotate(16deg) scale(.98)", opacity: .9, offset: .55 },
     { transform: "rotate(24deg) scale(1)", opacity: 0 }
   ], { duration: 750, easing: "ease-in-out" });
-  for (let i = 0; i < 14; i++) {
-    const ang = (i / 14) * Math.PI * 2 + rnd(-.18, .18);
-    const rad = rnd(98, 118);
+  for (let i = 0; i < 20; i++) {
+    const ang = (i / 20) * Math.PI * 2 + rnd(-.18, .18);
+    const rad = rnd(128, 152);
     const e = detEl("ringember", c.x + Math.cos(ang) * rad, c.y + Math.sin(ang) * rad);
     detPalette(e, f.key);
     detAnim(e, [
@@ -2701,7 +2762,7 @@ function detRingVisual(f) {
    second by its WAAPI delay (~0.42s in) and gone inside ~0.45s,
    with a flare blooming at its base. */
 function detBeamVisual(f) {
-  const c = centerOf(fighterEl(f));
+  const c = figureCenter(f);
   const beam = detEl("beam", c.x, c.y);
   detPalette(beam, f.key);
   detAnim(beam, [
@@ -2724,9 +2785,9 @@ function detBeamVisual(f) {
    by ~1.45s, each strike bursting where it lands. The rain's
    strike IS the impact: the damage chunk lands as it falls. */
 function detRainVisual(f, foe) {
-  const pos = centerOf(fighterEl(foe));
+  const pos = figureCenter(foe);
   const isFire = f.key === "mage";
-  const N = 16;
+  const N = 26;
   for (let i = 0; i < N; i++) {
     const el = detEl(isFire ? "fireball" : "spike", pos.x, pos.y);
     if (!isFire) el.style.setProperty("--sc", SPECIAL_COLORS.sword);
@@ -2865,17 +2926,20 @@ function botTick() {
    When a fighter's health reaches ZERO — a KO by any path — the
    match no longer jumps straight to the verdict:
      1. The defeated fighter drops to their knees and STAYS there
-        (stageKnees): BOTH fighters sink under a dip treatment on
-        their own cast film and hold there — BlackJack's old
-        staging (a slumped frame from the building-knock film's
-        rubble) is out with that film, banned 2026-12-14. (The
+        (stageKnees): BOTH fighters sink under a scene-layer dip
+        treatment — a shade over their baked-in film figure sinks
+        and holds, dust at their feet — with NO film on the clip
+        player (the cast films that once served as dip bases are
+        out entirely, and BlackJack's older staging, a slumped
+        frame from the building-knock film's rubble, is out with
+        that film, banned 2026-12-14). (The
         crit slide that once played first on a detonation KO was
         cut whole by Jimmy's order, 2026-12-14 evening — the
         knees dip is the first and only fall staging now.)
         Approximate for both: no true kneeling footage exists on
         disk for either fighter; owed to the 2026-12-17 re-films.
      2. A full 2.0 seconds of GAME time pass on the knees — the
-        whole sequence runs on clip game-time beats, so gold PAUSE
+        whole sequence runs on scheduled game-time beats, so gold PAUSE
         freezes the beat like everything else.
      3. The thunderous voice announces the WINNER — "BlackJack
         wins" / "Sayj wins", the Yonder narrator recordings
@@ -2886,7 +2950,7 @@ function botTick() {
         REPLACES the defeated-name calls of the previous build —
         their triggers are gone from both end paths.
      4. Only then does the existing verdict flow run (endMatch,
-        told via S.defeatStaged not to replay the fall film).
+        told via S.defeatStaged not to restage the fall).
    A double fall (both at zero — a draw) and a bell decision with
    health remaining skip the KNEES staging above: depletion only,
    one loser. The WINNER CALL itself is uniform, though: every
@@ -3021,33 +3085,41 @@ function playHitGrunt(f, amount) {
   if (amount >= 15) playGrunt(f.key, "heavy");
   else playGrunt(f.key, "hit" + (1 + ((Math.random() * 2) | 0)));
 }
-let kneesDipAnim = null;
+/* THE KNEES DIP — a scene-layer treatment on the loser's TRUE
+   film figure (no film, no clip player): at ~0.55s of game time a
+   shade over the figure sinks them to their knees (down 22px,
+   squashed) and HOLDS there, dust bursting at their feet as they
+   drop. Returns a cleanup that cancels the dip and removes the
+   shade. Shared by stageKnees (the defeat sequence) and
+   endMatch's unstaged-KO branch. No true kneeling footage exists
+   on disk for either fighter — owed to the 2026-12-17 re-films. */
+function beginKneesShade(loser) {
+  const shade = figureShade(loser);
+  let anim = null;
+  schedule(.55, function() {
+    try {
+      anim = shade.animate([
+        { transform: "translate(-50%,-50%) translateY(0px) scaleY(1)", opacity: .35 },
+        { transform: "translate(-50%,-50%) translateY(22px) scaleY(.9)", opacity: .95 }
+      ], { duration: 550, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" });
+    } catch(e) {}
+    const c = figureCenter(loser);
+    dustBurst(c.x, c.y + c.r.height * .38, .9);
+  });
+  return function() {
+    if (anim) { try { anim.cancel(); } catch(e) {} anim = null; }
+    shade.remove();
+  };
+}
 function stageKnees(loser, done) {
-  /* BOTH fighters, treatment-based (the building knock is out —
-     BlackJack's old staging froze a slumped frame from the wall
-     film's rubble; that film never plays now): the loser's own
-     cast film plays while a dip treatment sinks them to their
-     knees over .55s; the film then freezes under the held dip for
-     the 2.0s beat, dust bursting at their feet as they drop. No
-     true kneeling footage exists on disk for either fighter —
-     owed to the 2026-12-17 re-films. */
-  playClip(CLIPS[loser.key].ko, { impact: .55, end: 2.55 }, {
-    onImpact: function() {
-      const v = $("vidClip");
-      try {
-        kneesDipAnim = v.animate([
-          { transform: "translate(-50%,-50%) translateY(0px) scaleY(1)" },
-          { transform: "translate(-50%,-50%) translateY(22px) scaleY(.93)" }
-        ], { duration: 550, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" });
-      } catch(e) {}
-      freezeClipAt();
-      const c = centerOf(fighterEl(loser));
-      dustBurst(c.x, c.y + c.r.height * .38, .9);
-    },
-    onEnd: function() {
-      if (kneesDipAnim) { try { kneesDipAnim.cancel(); } catch(e) {} kneesDipAnim = null; }
-      done();
-    }
+  /* the defeat timing shape is unchanged: the dip lands ~0.55s in
+     (beginKneesShade) and done fires at ~2.55s of game time — the
+     full 2.0s beat on the knees — all on scheduled game-time
+     beats, so gold PAUSE freezes the beat like everything else */
+  const clearShade = beginKneesShade(loser);
+  schedule(2.55, function() {
+    clearShade();
+    done();
   });
 }
 function checkDefeat() {
@@ -3122,18 +3194,24 @@ function endMatch() {
   else result = "draw";
   const byKO = p.hp <= 0 || b.hp <= 0;
   S.defeat = null; /* a defeat sequence, if one was running, has run its course */
-  /* no dedicated KO / victory films yet - the clip table's fallbacks play:
-     the loser goes down on their cast film (the treatment base), the
-     winner raises their special-cast film, then the verdict lands. A
-     depletion KO arrives here already staged by the defeat sequence
-     (knees + winner call), so its fall film is NOT replayed — the
-     verdict simply follows. */
+  /* NO verdict films (Jimmy's order): the staging is scene-layer
+     only — an unstaged KO drops the loser under the same knees /
+     dust shade treatment as the defeat sequence, and a points
+     winner gets a glow / flare raise at their true film figure,
+     then the verdict lands. A depletion KO arrives here already
+     staged by the defeat sequence (knees + winner call), so its
+     fall is NOT restaged — the verdict simply follows. NOTE: this
+     is one shared code path, so the scene-layer staging applies
+     to EVERY match end, not just special KOs. */
   let verdictDelay = 1.15;
   if (byKO) {
     const loser = (p.hp <= 0 && b.hp <= 0) ? null : (p.hp <= 0 ? p : b);
-    if (loser && !S.defeatStaged) { playClip(CLIPS[loser.key].ko, clipTiming("ko", loser.key), {}); verdictDelay = 3.6; }
+    if (loser && !S.defeatStaged) { beginKneesShade(loser); verdictDelay = 3.6; }
   } else if (result !== "draw") {
-    playClip(CLIPS[result === "win" ? p.key : b.key].victory, clipTiming("victory", result === "win" ? p.key : b.key), {});
+    const winner = result === "win" ? p : b;
+    const wc = figureCenter(winner);
+    flashAt(wc.x, wc.y, "#ffd94a", 320);
+    handFlareAt(wc.x, wc.y - wc.r.height * .18, "#ffd94a", 240, 1.5, 900); /* the winner's raise: a golden flare blooms over their figure */
     verdictDelay = 3.2;
   }
   if (!S.tallySaved) {
@@ -3361,25 +3439,21 @@ function resolveMediaURL(u) {
   });
 }
 
-/* clip warm-up: the special casts and the knockback — the only clips
-   that still play, over the still scene. The old attack clips are
-   neither loaded nor played anymore. The warm-up is fetch-only: it
-   pulls the clip bytes into the HTTP cache WITHOUT creating any media
-   element, so no decoder is engaged until a clip actually launches.
-   Exported-file exception: for a data: URL the warm-up instead
-   PRE-RESOLVES the clip into a blob: object URL (stored in the media
-   resolver's cache), because Safari cannot play the data: URI itself
-   when pumpClips() later assigns it. */
+/* clip warm-up: NO character films are warmed — no film plays in
+   normal play at all anymore (the buckle / knees / verdict staging
+   is scene-layer; the banned wall films, the specialCast films and
+   the detonate film are neither played nor preloaded). What this
+   warm-up still resolves is the AUDIO: the winner calls, the
+   battle music and the 18 grunt clips, so they are blob-resolved
+   at load like the other audio — an <audio> element cannot play
+   a raw data: URI in the exported file. (For hosted URLs the
+   warm-up is fetch-only: it pulls the bytes into the HTTP cache
+   WITHOUT creating any media element.) */
 (function warmClips(){
-  /* only films that actually play are warmed — the banned wall
-     films (swordsman-knockback / swordsman-getup) are NOT in this
-     list and never load; the specialCast films and the detonate
-     film are NOT warmed either — no special-flow film is played
-     or preloaded anymore. The 18 grunt clips join
-     the voices and the music in this list so they are blob-resolved
-     at load like the other audio — an <audio> element cannot play
-     a raw data: URI in the exported file. */
-  const urls = [CLIPS.sword.knockback, CLIPS.mage.knockback, WIN_SRC.sword, WIN_SRC.mage, MUSIC_SRC].concat(Object.keys(GRUNT_SRC).map(function(k){ return GRUNT_SRC[k]; })).filter(Boolean);
+  /* only media that actually plays is warmed — the winner calls,
+     the music and the grunt clips. No character film is in this
+     list: none plays or preloads anymore. */
+  const urls = [WIN_SRC.sword, WIN_SRC.mage, MUSIC_SRC].concat(Object.keys(GRUNT_SRC).map(function(k){ return GRUNT_SRC[k]; })).filter(Boolean);
   urls.forEach(function(u){
     if (isDataURL(u)) { resolveMediaURL(u).catch(function(){}); return; }
     try { fetch(u).then(function(r){ return r.arrayBuffer(); }).catch(function(){}); } catch(e) {}
