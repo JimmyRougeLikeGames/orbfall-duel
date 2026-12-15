@@ -25,7 +25,21 @@
   body.paused #spillGlow, body.paused .deathorbwrap, body.paused .deathhalo,
   body.paused .orbshine, body.paused .orbglint, body.paused .needle, body.paused .needle::after,
   body.paused .flametongue, body.paused .fxember, body.paused .burnglow,
-  body.paused .meltdome, body.paused .meltdrip, body.paused .steamwisp { animation-play-state: paused !important; }
+  body.paused .meltdome, body.paused .meltdrip, body.paused .steamwisp,
+  body.paused #bzkOrb .bzkCore, body.paused #bzkOrb .bzkPulse, body.paused .bzkbolt,
+  body.paused .eleccur, body.paused .eleccur .arc, body.paused #bzkFlash { animation-play-state: paused !important; }
+  /* while the Electric Berserker's freeze holds, the whole scene
+     jitters with the current running through it (gold PAUSE still
+     wins — the jitter holds mid-frame under it) */
+  body.bzkfrozen #sceneBox { animation: bzkJitter .1s steps(2, end) infinite; }
+  body.paused.bzkfrozen #sceneBox { animation-play-state: paused !important; }
+  @keyframes bzkJitter {
+    0% { transform: translate(-50%,-50%) translate(0, 0); }
+    25% { transform: translate(-50%,-50%) translate(1.6px, -1px); }
+    50% { transform: translate(-50%,-50%) translate(-1.6px, 1px); }
+    75% { transform: translate(-50%,-50%) translate(1px, 1.4px); }
+    100% { transform: translate(-50%,-50%) translate(0, 0); }
+  }
 
   #app { position: absolute; inset: 0; height: 100dvh; overflow: hidden; }
 
@@ -363,6 +377,76 @@
   .rowname { font-size: 7.5px; font-weight: 700; letter-spacing: .01em; line-height: 1.15; color: #efeaff;
     text-align: center; text-shadow: 0 1px 3px #000, 0 0 7px #000; width: 88px; min-height: 10px;
     white-space: nowrap; }
+
+  /* ---------- BERSERKER LAYER — the wild event orbs that pop in
+     MID-ARENA, between the two fighters, belonging to neither side.
+     One layer inside the scene band, above the lightning overlays:
+     the berserker orb itself (storm-YELLOW electric glass / a
+     swirling BLOOD-RED & BLACK vortex with a white-hot core), its
+     countdown numeral, the full-scene flash, the detonation
+     shockwave ring, and the lightning bolts that streak the arena
+     while the Electric Berserker holds its freeze. The electric
+     current overlays (.eleccur) ride the fighters' own anchors.
+     Transform/opacity only, CSS/WAAPI only — no new film. ------ */
+  #bzkLayer { position: absolute; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+  #bzkFlash { position: absolute; inset: 0; opacity: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,244,.98) 0%, rgba(255,242,170,.92) 55%, rgba(255,220,90,.78) 100%); }
+  #bzkFlash.on { animation: bzkFlashAnim .5s ease-out both; }
+  @keyframes bzkFlashAnim {
+    0% { opacity: 0; } 16% { opacity: .97; } 42% { opacity: .88; } 100% { opacity: 0; }
+  }
+  #bzkOrb { position: absolute; left: 50%; top: 51%; width: 96px; height: 96px;
+    transform: translate(-50%,-50%); opacity: 0; transition: opacity .25s ease; }
+  #bzkOrb.on { opacity: 1; }
+  #bzkOrb .bzkPulse { position: absolute; inset: 0; }
+  #bzkOrb.vortex .bzkPulse { animation: bzkPulse 1s ease-in-out infinite alternate; }
+  @keyframes bzkPulse { from { transform: scale(.93); } to { transform: scale(1.08); } }
+  #bzkOrb .bzkCore { position: absolute; inset: 0; border-radius: 50%; }
+  /* ELECTRIC BERSERKER — storm-yellow glass, white-hot heart */
+  #bzkOrb.electric .bzkCore {
+    background: radial-gradient(circle at 50% 46%, #ffffff 0%, #fff6bf 24%, #ffe93a 50%, #f5b800 80%, #8a5c00 100%);
+    box-shadow: 0 0 34px 10px rgba(255,220,40,.75), 0 0 96px 34px rgba(255,190,0,.35), inset 0 0 22px rgba(255,255,255,.65); }
+  /* VORTEX BOMB — blood-red and black swirl around a white-hot core */
+  #bzkOrb.vortex .bzkCore {
+    background: conic-gradient(from 0deg, #d21f2c, #0a0a0c, #8f0f18, #050505, #d21f2c, #0a0a0c, #8f0f18, #050505, #d21f2c);
+    box-shadow: 0 0 34px 10px rgba(210,31,44,.55), 0 0 96px 34px rgba(140,10,20,.32), inset 0 0 26px rgba(0,0,0,.8);
+    animation: bzkSwirl 2.6s linear infinite; }
+  #bzkOrb.vortex .bzkCore::after { content: ""; position: absolute; inset: 27%; border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ffd9d9 48%, rgba(255,120,120,0) 80%);
+    box-shadow: 0 0 18px 7px rgba(255,255,255,.85); }
+  @keyframes bzkSwirl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  #bzkCount { position: absolute; left: 50%; top: calc(51% - 100px); transform: translateX(-50%);
+    font-family: "Cinzel", serif; font-weight: 900; font-size: 54px; line-height: 1; color: #fff;
+    text-shadow: 0 0 20px rgba(255,40,50,.95), 0 0 44px rgba(210,31,44,.6), 0 2px 6px #000; opacity: 0; }
+  #bzkCount.on { opacity: 1; }
+  #bzkShock { position: absolute; left: 50%; top: 51%; width: 130px; height: 130px; margin: -65px 0 0 -65px;
+    border-radius: 50%; border: 5px solid rgba(255,96,82,.92); opacity: 0;
+    box-shadow: 0 0 34px rgba(255,40,40,.6), inset 0 0 34px rgba(255,40,40,.4); }
+  .bzkbolt { position: absolute; width: 26px; height: 90px; pointer-events: none;
+    background: linear-gradient(180deg, #fffbe8 0%, #ffe93a 58%, #ffb300 100%);
+    clip-path: polygon(58% 0, 18% 56%, 40% 56%, 26% 100%, 82% 40%, 54% 40%, 78% 0);
+    filter: drop-shadow(0 0 6px rgba(255,220,40,.9));
+    animation: boltFlicker .22s steps(1) infinite; }
+  @keyframes boltFlicker {
+    0%, 100% { opacity: .95; } 30% { opacity: .22; } 55% { opacity: .9; } 80% { opacity: .38; }
+  }
+  /* the current running through a fighter's figure for the whole
+     freeze: a crackling rim over the body, arcing bolts across it,
+     and a rapid jitter of its own */
+  .eleccur { position: absolute; inset: -5% -9%; border-radius: 50%; pointer-events: none; z-index: 7;
+    border: 2px solid rgba(255,240,150,.9);
+    box-shadow: 0 0 24px rgba(255,220,40,.85), inset 0 0 30px rgba(255,220,40,.45);
+    animation: elecJitter .1s steps(2, end) infinite; }
+  .eleccur .arc { position: absolute; width: 16px; height: 52px; pointer-events: none;
+    background: linear-gradient(180deg, #fffbe8 0%, #ffe93a 58%, #ffb300 100%);
+    clip-path: polygon(58% 0, 18% 56%, 40% 56%, 26% 100%, 82% 40%, 54% 40%, 78% 0);
+    filter: drop-shadow(0 0 5px rgba(255,220,40,.95));
+    animation: boltFlicker .16s steps(1) infinite; }
+  @keyframes elecJitter {
+    0% { transform: translate(0, 0); } 25% { transform: translate(1.5px, -1px); }
+    50% { transform: translate(-1.5px, 1px); } 75% { transform: translate(1px, 1.5px); }
+    100% { transform: translate(0, 0); }
+  }
 
   /* ---------- FX LAYER ---------- */
   #fxLayer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
@@ -1026,6 +1110,16 @@
         <div class="orbRow" id="rowL"></div>
         <div class="orbRow right" id="rowR"></div>
       </div>
+      <!-- BERSERKER LAYER — the wild event orbs pop in here, mid-arena
+           between the fighters: the orb, its countdown numeral, the
+           scene flash and the detonation shockwave (bolts are added
+           by the Electric Berserker for the length of its freeze) -->
+      <div id="bzkLayer" aria-hidden="true">
+        <div id="bzkShock"></div>
+        <div id="bzkOrb"><div class="bzkPulse"><div class="bzkCore"></div></div></div>
+        <div id="bzkCount"></div>
+        <div id="bzkFlash"></div>
+      </div>
     </div>
     <video id="vidClip" playsinline preload="auto"></video>
     <audio id="musicEl" preload="auto" loop></audio>
@@ -1578,6 +1672,33 @@ const sfx = {
     for (let i = 0; i < 7; i++) noiseBurst(.06, .06, 2400 + Math.random() * 1800, .1 + Math.random() * .7, "highpass");
     tone(130, .5, "triangle", .07, .02, 55);
   },
+  /* BERSERKER ZAP — the Electric Berserker's crack as it fires: a
+     huge tearing electric burst over a low body thud, synthesized
+     from the same palette as everything else (no new files) */
+  bzkZap: function(){
+    noiseBurst(.5, .16, 3800, 0, "highpass");
+    noiseBurst(.34, .1, 1500, 0, "bandpass");
+    tone(1900, .4, "sawtooth", .06, 0, 120);
+    tone(2600, .28, "square", .035, .03, 300);
+    for (let i = 0; i < 8; i++) noiseBurst(.05, .07, 3000 + Math.random() * 2400, .02 + Math.random() * .4, "highpass");
+    tone(90, .5, "triangle", .09, 0, 40);
+  },
+  /* VORTEX TICK — one short tick per countdown second, climbing in
+     pitch and urgency as the count falls (a second, higher tick
+     crowds in over the last three seconds) */
+  bzkTick: function(n){
+    const f = 620 + (10 - n) * 85;
+    bell(f, 0, .06, .16); tone(f * 2, .07, "square", .02);
+    if (n <= 3) bell(f * 1.5, .09, .05, .14);
+  },
+  /* VORTEX BOOM — the bomb's detonation: a heavy sub blast with
+     crackling fallout, from the same palette */
+  bzkBoom: function(){
+    tone(52, 1.1, "sine", .3, 0, 22);
+    noiseBurst(.9, .22, 420);
+    whoosh(1.0, .1, 1400, 160, 0);
+    for (let i = 0; i < 6; i++) noiseBurst(.06, .05, 2200 + Math.random() * 1600, .12 + Math.random() * .6, "highpass");
+  },
   /* VERDICTS — victory fanfare up, defeat sinks, draw two even chimes */
   verdict: function(result){
     if (result === "win") {
@@ -2066,7 +2187,12 @@ const S = {
   clock:420, gtime:0, lastTs:0,
   events:[], botPlan:null, botRestUntil:0,
   defeat:null, defeatStaged:false, /* the depletion sequence: death show + winner call, staged before endMatch */
-  bellPending:false /* the 7:00 bell has rung while a special's impact is still pending — the points verdict waits for it */
+  bellPending:false, /* the 7:00 bell has rung while a special's impact is still pending — the points verdict waits for it */
+  /* BERSERKER state: bzk is the one live event (null when none) —
+     { kind:"electric", freezeLeft } or { kind:"vortex", countF,
+     shown }; bzkNextAt is the game time the next event comes due;
+     bzkDueKind holds a rolled kind waiting out a blocked window */
+  bzk:null, bzkNextAt:0, bzkDueKind:null
 };
 let record = { w:0, l:0, d:0 };
 try { const r = JSON.parse(localStorage.getItem("orbfallDuelRecord") || "null"); if (r) record = r; } catch(e) {}
@@ -2302,6 +2428,7 @@ function buildOrbRows() {
         el.addEventListener("pointerdown", function(ev) {
           ev.preventDefault();
           if (S.paused || S.over || S.screen !== "game") return;
+          if (berserkFrozen()) return; /* the Electric Berserker's freeze: the rows are unusable, like everything else */
           if (mine) {
             /* the touch reads FIRST — the orb's info is up while the
                finger is still down, before any swipe decision */
@@ -2646,6 +2773,7 @@ window.addEventListener("pointercancel", dragOrbEnd);
 function useOrb(f, idx) {
   const orb = f.slots[idx];
   if (!orb || f.using || S.over || S.defeat) return; /* no new casts while the defeat sequence plays */
+  if (berserkFrozen()) return; /* no new casts while the Electric Berserker's freeze holds */
   if (S.gtime < orbStopUntil) return; /* ORB STOP: no new launches from either side while a detonation sequence runs to its impact */
   if (!orbReady(f, idx)) return; /* a forming orb cannot be used — either side */
   f.using = true;
@@ -3864,6 +3992,7 @@ const SKY_FIRE_BURN = { kind: "burn", per: 3, turns: 4 }; /* ...plus 3x4 burn = 
 const SPECIAL_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a" };
 function fireSpecial(f) {
   if (f.recharge > 0 || S.over || S.defeat) return;
+  if (berserkFrozen()) return; /* no special fires while the Electric Berserker's freeze holds */
   /* firing starts the 60-second recharge at once, so neither the
      player nor the bot can fire twice inside 60 seconds */
   f.recharge = RECHARGE_SECONDS;
@@ -3999,8 +4128,10 @@ function startDetonation(f) {
   stopOrbsForDetonation();  /* the orbs stop from this instant until the impact */
   /* THE IMPACT, on game time at the sequence's end (gold PAUSE
      holds it like everything else): the rain strikes, the damage
-     chunk lands, and the orbs resume — all in that one tick */
-  schedule(DET_VIS_SECS, function(){ detonationImpact(f, foe); });
+     chunk lands, and the orbs resume — all in that one tick. The
+     event is TAGGED (det) so the Electric Berserker can find and
+     cancel it mid-sequence — see cancelAllDetonations. */
+  S.events.push({ at: S.gtime + DET_VIS_SECS, fn: function(){ detonationImpact(f, foe); }, orbBound: false, det: f });
 }
 function detonationImpact(f, foe) {
   pendingDetonations = Math.max(0, pendingDetonations - 1);
@@ -4015,7 +4146,9 @@ function detonationImpact(f, foe) {
      sequence above, and that KO path decides the match instead:
      the bell verdict only runs when the match is still live and
      no further impact is pending. */
-  if (S.bellPending && pendingDetonations <= 0) {
+  if (S.bellPending && pendingDetonations <= 0 && !(S.bzk && S.bzk.kind === "vortex")) {
+    /* (a counting Vortex Bomb holds the bell too — its own
+       detonation releases the verdict when it blows) */
     S.bellPending = false;
     if (!S.defeat && !S.over) endMatch();
   }
@@ -4299,6 +4432,366 @@ function afterDetonation(f, foe) {
   if (S.over) return;
   if (foe.hp <= 0) checkDefeat();
   else if (f.hp <= 0) checkDefeat();
+}
+/* ============================ BERSERKER ORBS ============================
+   (Jimmy's order, 2026-12-15: "Random Berserker Orbs".) Wild event
+   orbs that pop in MID-ARENA, centered between the two fighters —
+   never dealt to a row, owned by neither fighter. A random event
+   timer on game time: the first event comes due 15–30s into the
+   match, each later one 20–35s after the previous event fully
+   ended, at most ONE active at a time, the kind rolled 50/50.
+   No berserker ever spawns during the death show or after the
+   verdict, and a VORTEX BOMB never starts during a special's
+   detonation sequence — if its timer comes due mid-sequence it
+   pops the moment the sequence ends. The ELECTRIC BERSERKER is
+   the exception: popping mid-detonation is its special-cancel.
+   Both berserkers hit BOTH fighters together, before any death
+   check — so a double fall is a DRAW through the normal path
+   (checkDefeat's both-at-zero branch: no death show, both stay
+   standing, the draw is recorded like any other). All beats run
+   off the existing 50ms poll on game time; the electric freeze is
+   the one split — it runs on its own real-second timer in the
+   poll while the match clock keeps counting (see the main loop).
+   Colors are Muse's, per Jimmy's delegation: ELECTRIC is storm
+   YELLOW (white-hot core, yellow glass, crackling arcs); the
+   VORTEX BOMB is a swirling BLOOD-RED and BLACK vortex with a
+   white-hot core. */
+const BZK_ELECTRIC_DMG = 12;   /* to BOTH fighters, environmental */
+const BZK_VORTEX_DMG = 30;     /* to BOTH fighters at detonation */
+const BZK_VORTEX_SHIELDED = 15;/* ...halved for a shielded fighter, whose pool the blast destroys */
+const BZK_FREEZE_SECS = 3;     /* the electric stun/freeze */
+const BZK_VORTEX_COUNT = 10;   /* the bomb's countdown, in seconds */
+function berserkFrozen(){ return !!(S.bzk && S.bzk.kind === "electric" && S.bzk.freezeLeft > 0); }
+/* the readout belongs to the berserker while its event is active */
+function bzkReadout(who, name, desc) {
+  clearInspectHighlight();
+  $("readoutWho").textContent = who;
+  const nm = $("readoutName");
+  nm.textContent = name;
+  nm.style.color = "";
+  $("readoutDesc").textContent = desc || "";
+  $("readout").classList.remove("resting");
+  $("readout").classList.add("battle");
+}
+function bzkRestoreReadout() {
+  resetReadoutForce();
+  $("readout").classList.add("battle");
+}
+/* the entrance light spill, in the berserker's own color, centered
+   mid-arena — the same spill overlay the specials use (startSpillGlow
+   re-sets position and color for its own runs, so nothing leaks) */
+function bzkSpill(inner, mid) {
+  const d = $("spillGlow"); if (!d) return;
+  d.style.left = "50%";
+  d.style.background = "radial-gradient(circle, " + inner + " 0%, " + mid + " 42%, transparent 70%)";
+  d.classList.remove("on");
+  void d.offsetWidth; /* a back-to-back event restarts its own run clean */
+  d.classList.add("on");
+}
+/* ONE bright flash pulse on the berserker flash overlay — the
+   Electric Berserker fires it exactly twice (at the pop and a beat
+   later, driven from the freeze branch of the poll), the Vortex
+   Bomb once at detonation */
+function bzkFlashPulse(red) {
+  const d = $("bzkFlash"); if (!d) return;
+  d.style.background = red
+    ? "radial-gradient(circle at 50% 45%, rgba(255,255,255,.98) 0%, rgba(255,190,180,.92) 55%, rgba(255,90,70,.78) 100%)"
+    : "radial-gradient(circle at 50% 45%, rgba(255,255,244,.98) 0%, rgba(255,242,170,.92) 55%, rgba(255,220,90,.78) 100%)";
+  d.classList.remove("on");
+  void d.offsetWidth;
+  d.classList.add("on");
+}
+(function(){
+  const d = document.getElementById("bzkFlash");
+  if (d) d.addEventListener("animationend", function(){ d.classList.remove("on"); });
+})();
+function showBzkOrb(kind) {
+  const orb = $("bzkOrb");
+  orb.className = kind;
+  orb.classList.add("on");
+  /* the dramatic entrance: a hard pop-in at mid-arena */
+  try {
+    orb.animate([
+      { transform: "translate(-50%,-50%) scale(.15)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(1.18)", opacity: 1, offset: .55 },
+      { transform: "translate(-50%,-50%) scale(.96)", opacity: 1, offset: .8 },
+      { transform: "translate(-50%,-50%) scale(1)", opacity: 1 }
+    ], { duration: 430, easing: "ease-out" });
+  } catch(e) {}
+  if (kind === "vortex") {
+    const core = orb.querySelector(".bzkCore");
+    if (core) core.style.animationDuration = "2.6s";
+    const pulse = orb.querySelector(".bzkPulse");
+    if (pulse) pulse.style.animationDuration = "1.02s";
+    const cnt = $("bzkCount");
+    cnt.textContent = String(BZK_VORTEX_COUNT);
+    cnt.classList.add("on");
+  }
+}
+function hideBzkOrb() {
+  const orb = $("bzkOrb");
+  orb.classList.remove("on");
+  $("bzkCount").classList.remove("on");
+}
+/* ---------- THE ELECTRIC FREEZE — every running animation in the
+   game is WAAPI/CSS-paused for the freeze's 3 seconds and played
+   back at its end, so in-flight orbs hang mid-air and complete
+   their flights after; the berserker's own layers (the orb, the
+   bolts, the flash, the current overlays, the entrance spill) are
+   excluded — they ARE the freeze's picture. Game-time beats hold
+   because the main loop does not advance S.gtime while the freeze
+   runs (only the match clock and this timer move). ---------- */
+let bzkFrozenAnims = [];
+function freezeAllAnims() {
+  bzkFrozenAnims = [];
+  try {
+    document.getAnimations().forEach(function(a){
+      if (a.playState !== "running") return;
+      const t = a.effect && a.effect.target;
+      if (t && t.closest && t.closest("#bzkLayer")) return; /* the berserker's own visuals keep crackling */
+      if (t && t.classList && (t.classList.contains("eleccur") || t.id === "spillGlow")) return;
+      bzkFrozenAnims.push(a);
+      try { a.pause(); } catch(e) {}
+    });
+  } catch(e) {}
+}
+function unfreezeAllAnims() {
+  const held = bzkFrozenAnims; bzkFrozenAnims = [];
+  held.forEach(function(a){ try { a.play(); } catch(e) {} }); /* frozen flights complete their flight */
+}
+/* lightning bolts streaking all over the arena for the freeze */
+let bzkBoltEls = [];
+function makeBolts() {
+  clearBolts();
+  const layer = $("bzkLayer"); if (!layer) return;
+  for (let i = 0; i < 11; i++) {
+    const b = document.createElement("div");
+    b.className = "bzkbolt";
+    b.style.left = (4 + Math.random() * 88) + "%";
+    b.style.top = (2 + Math.random() * 62) + "%";
+    b.style.height = (56 + Math.random() * 84) + "px";
+    b.style.transform = "rotate(" + (-24 + Math.random() * 48) + "deg)";
+    b.style.animationDelay = (-Math.random() * .22) + "s";
+    layer.appendChild(b);
+    bzkBoltEls.push(b);
+  }
+}
+function clearBolts() {
+  bzkBoltEls.forEach(function(el){ try { el.remove(); } catch(e) {} });
+  bzkBoltEls = [];
+}
+/* the visible current running through a fighter's figure — an
+   arcing, jittering energy wrap anchored by IDENTITY, like the
+   other scene effects */
+let bzkCurEls = [];
+function attachElecCurrent(f) {
+  const anchor = figureEl(f); if (!anchor) return;
+  const d = document.createElement("div");
+  d.className = "eleccur";
+  const spots = [["14%","8%","-18deg"],["52%","26%","10deg"],["30%","52%","-8deg"],["66%","58%","20deg"]];
+  spots.forEach(function(s, i){
+    const a = document.createElement("div");
+    a.className = "arc";
+    a.style.left = s[0]; a.style.top = s[1];
+    a.style.transform = "rotate(" + s[2] + ")";
+    a.style.animationDelay = (-i * .05) + "s";
+    d.appendChild(a);
+  });
+  anchor.appendChild(d);
+  bzkCurEls.push(d);
+}
+function clearElecCurrents() {
+  bzkCurEls.forEach(function(el){ try { el.remove(); } catch(e) {} });
+  bzkCurEls = [];
+}
+/* ---------- SPECIAL CANCEL — the Electric Berserker TAKES OUT a
+   special whose detonation sequence is in progress: the pending
+   impact event is pulled, the detonation visuals clear, the
+   orb-freeze releases and NO impact damage lands (an impact that
+   already landed stands — there is nothing left to cancel). The
+   caster's recharge stays spent: fireSpecial set it at the cast
+   and nothing here refunds it. ---------- */
+function cancelAllDetonations() {
+  let n = 0;
+  for (let i = S.events.length - 1; i >= 0; i--) {
+    if (S.events[i].det) { S.events.splice(i, 1); n++; }
+  }
+  if (!n) return;
+  pendingDetonations = Math.max(0, pendingDetonations - n);
+  const dl = $("detLayer"); if (dl) dl.innerHTML = ""; /* the sequence's visuals clear on the spot */
+  const sg = $("spillGlow"); if (sg) sg.classList.remove("on");
+  ["sword", "mage"].forEach(function(key){
+    const a = specEls[key];
+    if (a && !a.paused) { try { a.pause(); } catch(e) {} } /* the cinematic special sound is cut with its sequence */
+    specWasPlaying[key] = false;
+    const f = S.player && S.player.key === key ? S.player : (S.bot && S.bot.key === key ? S.bot : null);
+    if (f) f.halvedDet = false; /* the snuff curse spent itself on a cast that now never lands */
+  });
+  /* the detonation's orb-freeze releases */
+  orbStopUntil = -1;
+  const held = orbFrozenAnims; orbFrozenAnims = [];
+  held.forEach(function(a){ try { a.play(); } catch(e) {} });
+}
+/* ---------- 1. ELECTRIC BERSERKER (storm-yellow) ---------- */
+function popElectric() {
+  cancelAllDetonations(); /* a special mid-detonation is taken out before anything else happens */
+  bzkSpill("rgba(255,230,80,.9)", "rgba(255,190,0,.4)");
+  sfx.bzkZap(); /* the big electric crack */
+  bzkReadout("BERSERKER \u2014 ELECTRIC", "ELECTRIC BERSERKER",
+    "Lightning tears through BOTH fighters \u2014 12 damage each, straight through shields \u2014 and everything freezes for 3 seconds.");
+  /* DAMAGE: 12 to BOTH, applied together before any death check.
+     Environmental: straight off health — shield pools, veils and
+     walls do not reduce it and reflect never triggers. */
+  [S.player, S.bot].forEach(function(f){
+    const before = f.hp;
+    f.hp = Math.max(0, f.hp - BZK_ELECTRIC_DMG);
+    noteHpDrop(f, before); /* a berserker hit can cross the half line too */
+    playHitGrunt(f, BZK_ELECTRIC_DMG);
+    const c = figureCenter(f);
+    pop(c.x, c.y - 30, "-" + BZK_ELECTRIC_DMG + "<small>BERSERKER</small>", "#ffe93a", 20);
+    flashAt(c.x, c.y, "#ffe93a", 170);
+  });
+  renderHUD();
+  checkDefeat(); /* the normal death path — a double fall is a draw */
+  if (S.over || S.defeat) { hideBzkOrb(); bzkRestoreReadout(); return; } /* the match is decided — no freeze follows */
+  /* STUN/FREEZE: everything holds for 3 seconds (the freeze branch
+     of the main loop runs this timer; the clock keeps counting) */
+  S.bzk = { kind: "electric", freezeLeft: BZK_FREEZE_SECS, flash2At: BZK_FREEZE_SECS - .45 };
+  bzkFlashPulse(false); /* bright flash ONE of exactly two */
+  makeBolts();
+  attachElecCurrent(S.player);
+  attachElecCurrent(S.bot);
+  document.body.classList.add("bzkfrozen");
+  freezeAllAnims();
+}
+function endElectricFreeze() {
+  unfreezeAllAnims(); /* play resumes exactly where it stopped */
+  document.body.classList.remove("bzkfrozen");
+  clearBolts();
+  clearElecCurrents();
+  hideBzkOrb();
+  S.bzk = null;
+  bzkRestoreReadout();
+  S.bzkNextAt = S.gtime + rnd(20, 35); /* the next event is scheduled from this event's end */
+}
+/* ---------- 2. VORTEX BOMB (blood-red / black vortex) ---------- */
+function popVortex() {
+  S.bzk = { kind: "vortex", countF: BZK_VORTEX_COUNT, shown: BZK_VORTEX_COUNT };
+  bzkSpill("rgba(255,60,70,.85)", "rgba(160,10,25,.4)");
+  sfx.bzkTick(BZK_VORTEX_COUNT);
+  bzkReadout("BERSERKER \u2014 VORTEX BOMB: " + BZK_VORTEX_COUNT, "VORTEX BOMB",
+    "It blows at zero \u2014 30 damage to BOTH fighters. A shield up when it blows is destroyed, but halves the blast to 15.");
+  /* the fight CONTINUES during the countdown — nothing here stops play */
+}
+function tickVortex(dt) {
+  const zb = S.bzk;
+  /* the readout note belongs to the berserker for the whole event:
+     if a launch flash overwrote it mid-count, the note is restored
+     on the next poll (and the live count re-asserts every second
+     regardless, below) */
+  if ($("readoutWho").textContent.indexOf("BERSERKER") !== 0) {
+    bzkReadout("BERSERKER \u2014 VORTEX BOMB: " + zb.shown, "VORTEX BOMB",
+      "It blows at zero \u2014 30 damage to BOTH fighters. A shield up when it blows is destroyed, but halves the blast to 15.");
+  }
+  zb.countF -= dt;
+  const shown = Math.max(0, Math.ceil(zb.countF));
+  if (shown !== zb.shown) {
+    zb.shown = shown;
+    if (shown >= 1) {
+      $("bzkCount").textContent = String(shown);
+      /* the swirl spins faster and the pulse pounds harder as the
+         count falls — a once-per-second style step, never per-frame */
+      const orb = $("bzkOrb");
+      const core = orb.querySelector(".bzkCore");
+      if (core) core.style.animationDuration = (.5 + shown * .22) + "s";
+      const pulse = orb.querySelector(".bzkPulse");
+      if (pulse) pulse.style.animationDuration = (.3 + shown * .072) + "s";
+      sfx.bzkTick(shown); /* the rising tick, one per second */
+      bzkReadout("BERSERKER \u2014 VORTEX BOMB: " + shown, "VORTEX BOMB",
+        "It blows at zero \u2014 30 damage to BOTH fighters. A shield up when it blows is destroyed, but halves the blast to 15.");
+    }
+  }
+  if (zb.countF <= 0) detonateVortex();
+}
+function detonateVortex() {
+  bzkFlashPulse(true); /* ONE screen flash */
+  sfx.bzkBoom(); /* the heavy boom */
+  /* the shockwave ring rolls out across the whole arena */
+  const shock = $("bzkShock");
+  try {
+    const an = shock.animate([
+      { transform: "scale(.3)", opacity: .95 },
+      { transform: "scale(5.4)", opacity: 0 }
+    ], { duration: 720, easing: "ease-out" });
+    an.onfinish = function(){ shock.style.opacity = "0"; };
+  } catch(e) {}
+  hideBzkOrb();
+  /* MAJOR damage to BOTH, applied together before any death
+     check. The SHIELD RULE is the only modifier: a pool above
+     zero is DESTROYED (to zero — the built LEVEL persists and
+     regen refills from it as usual) and that fighter takes half.
+     Walls do not block it, veils do not reduce it, reflect does
+     not trigger. */
+  [S.player, S.bot].forEach(function(f){
+    let dmg = BZK_VORTEX_DMG;
+    const c = figureCenter(f);
+    if (f.shield > 0) {
+      f.shield = 0;
+      f.shieldHurtAt = S.gtime; /* pool damage starts the shield regen's 3-second clock */
+      fighterEl(f).classList.remove("shielded");
+      dmg = BZK_VORTEX_SHIELDED;
+      pop(c.x, c.y - 58, "SHIELD DESTROYED", "#aee6ff", 17);
+    }
+    const before = f.hp;
+    f.hp = Math.max(0, f.hp - dmg);
+    noteHpDrop(f, before);
+    playHitGrunt(f, dmg);
+    pop(c.x, c.y - 30, "-" + dmg + "<small>BERSERKER</small>", "#ff7a6a", 22);
+    flashAt(c.x, c.y, "#ff5148", 200);
+    shakeFighter(f, true);
+  });
+  renderHUD();
+  S.bzk = null;
+  bzkRestoreReadout();
+  S.bzkNextAt = S.gtime + rnd(20, 35);
+  checkDefeat(); /* the normal death path — a double fall is a draw */
+  /* BELL HOLD release: the bomb has blown and counted — a verdict
+     the bell was holding can now be decided from the resulting
+     health (unless the blast itself started the defeat path, or
+     another special's impact is still pending) */
+  if (S.bellPending && pendingDetonations <= 0) {
+    S.bellPending = false;
+    if (!S.defeat && !S.over) endMatch();
+  }
+}
+/* ---------- SCHEDULING — driven from the main poll on game time
+   (never during the defeat sequence: the loop holds this tick for
+   S.defeat just like tickStatus, and the spawn checks re-gate) --- */
+function tickBerserker(dt) {
+  if (S.over || S.defeat || !S.player || !S.bot) return;
+  if (S.bzk) { if (S.bzk.kind === "vortex") tickVortex(dt); return; } /* one event at a time */
+  if (S.bellPending || S.clock <= 0) return; /* never at/past the bell */
+  if (S.gtime < S.bzkNextAt) return;
+  if (!S.bzkDueKind) S.bzkDueKind = Math.random() < .5 ? "electric" : "vortex"; /* 50/50 */
+  if (S.bzkDueKind === "vortex" && pendingDetonations > 0) return; /* the bomb never starts mid-detonation — it pops the moment the sequence ends */
+  const kind = S.bzkDueKind;
+  S.bzkDueKind = null;
+  showBzkOrb(kind);
+  if (kind === "electric") popElectric();
+  else popVortex();
+}
+/* full cleanup — no berserker orb, bolt, current, freeze or note
+   survives a match end, a death show, or a rematch */
+function clearBerserker() {
+  const wasActive = !!S.bzk;
+  S.bzk = null;
+  S.bzkDueKind = null;
+  unfreezeAllAnims();
+  document.body.classList.remove("bzkfrozen");
+  clearBolts();
+  clearElecCurrents();
+  hideBzkOrb();
+  if (wasActive) bzkRestoreReadout();
 }
 /* ============================ LIVE PLAY — STATUS & BOT ============================
    No turns anywhere: the duel runs continuously for the whole 7:00.
@@ -4960,6 +5453,7 @@ function checkDefeat() {
 }
 function beginDefeat(loser) {
   S.defeat = { loser: loser, at: S.gtime }; /* `at` = the latch: the game time the death landed — endMatch measures Jimmy's 3-second game-over window from here */
+  clearBerserker(); /* the death show owns the stage now — no berserker event runs during it */
   playGrunt(loser.key, "defeat"); /* the defeat moan as they go down — seconds ahead of Yonder's winner call, never under it */
   /* the death show: the fall dip, the fizzle, the orb — then the
      winner call and the verdict (the crit slide that once played
@@ -4988,6 +5482,9 @@ function startMatch() {
   S.over = false; S.tallySaved = false;
   S.defeat = null; S.defeatStaged = false; S.bellPending = false;
   S.clock = 420; S.events = []; S.botPlan = null; S.botRestUntil = 0;
+  clearBerserker(); /* no berserker event, orb, bolt or freeze survives into a rematch */
+  S.bzkNextAt = S.gtime + rnd(15, 30); /* the first berserker comes due 15–30s into the match — never earlier */
+  S.bzkDueKind = null;
   resetClips();
   clearDeathShow(); /* no veil or death orb from a previous ending survives into a new match */
   $("nameL").innerHTML = FIGHTERS[pk].name + '<span class="star">*</span>';
@@ -5020,6 +5517,7 @@ function startMatch() {
 function endMatch() {
   if (S.over) return;
   S.over = true;
+  clearBerserker(); /* match end: a live berserker event is swept with everything else */
   clearFighterFx(); /* match end: standing walls and stuck needles are swept with everything else */
   clearInspectHighlight(); /* battle end: no inspection highlight survives the verdict */
   musicStop(); /* the battle music stops at the verdict */
@@ -5095,6 +5593,7 @@ function resumeStuckAnimations() {
     document.getAnimations().forEach(function(a){
       if (a.playState !== "paused") return;
       if (orbFrozenAnims.indexOf(a) >= 0) return; /* held by a detonation's orb-stop — only the impact releases it */
+      if (bzkFrozenAnims.indexOf(a) >= 0) return; /* held by the Electric Berserker's freeze — only the freeze's end releases it */
       const t = a.effect && a.effect.target;
       if (t && t.closest && t.closest("#stage, #fxLayer, #detLayer")) { try { a.play(); } catch(e) {} }
     });
@@ -5161,6 +5660,33 @@ function loop(ts) {
   musicWatchdog(); /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off) */
   pollLightning(); /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing) */
   if (S.paused) return;
+  /* THE ELECTRIC BERSERKER'S FREEZE — the one split in the game's
+     time: while the freeze runs, S.gtime does NOT advance, so
+     every gameplay beat holds exactly where it stopped (scheduled
+     events, forming, recharges, DoTs, the signature channel, the
+     bot — and every animation, held by freezeAllAnims), while the
+     freeze's own 3-second timer ticks on real poll seconds (gold
+     PAUSE halts it too: the paused return above comes first) and
+     THE MATCH CLOCK KEEPS RUNNING. The second bright flash fires
+     from here, a beat after the first. */
+  if (berserkFrozen()) {
+    const zb = S.bzk;
+    zb.freezeLeft -= dt;
+    if (zb.flash2At > 0 && zb.freezeLeft <= zb.flash2At) { zb.flash2At = -1; bzkFlashPulse(false); } /* bright flash TWO of exactly two */
+    S.clock -= dt;
+    const zcd = $("clock");
+    const zStr = fmtClock(S.clock);
+    if (zStr !== loop.lastClockStr) { loop.lastClockStr = zStr; zcd.textContent = zStr; }
+    const zLow = S.clock <= 30;
+    if (zLow !== loop.lastClockLow) { loop.lastClockLow = zLow; zcd.classList.toggle("low", zLow); }
+    if (S.clock <= 0) {
+      S.clock = 0;
+      if (pendingDetonations > 0) { S.bellPending = true; }
+      else { endMatch(); return; } /* the bell lands mid-freeze — endMatch sweeps the berserker with everything else */
+    }
+    if (zb.freezeLeft <= 0) endElectricFreeze();
+    return;
+  }
   /* Game time NEVER halts for a detonation: the clock, the
      recharges and every non-orb beat run straight through the
      orb-stop window — only the orbs themselves pause (their
@@ -5183,6 +5709,10 @@ function loop(ts) {
     tickRecharges(dt);
     /* burn / poison ticks and stun countdowns run in real time too */
     tickStatus(dt);
+    /* berserker scheduling + the Vortex Bomb countdown run on the
+       same game-time poll (held through the defeat sequence with
+       everything else in this block) */
+    tickBerserker(dt);
   }
   if (S.over) return;
   if (S.defeat) return;
@@ -5202,7 +5732,10 @@ function loop(ts) {
        impact takes the KO / defeat path instead). No verdict is
        computed from health while an impact is still inside its
        sequence window. */
-    if (pendingDetonations > 0) { S.bellPending = true; return; }
+    if (pendingDetonations > 0 || (S.bzk && S.bzk.kind === "vortex")) { S.bellPending = true; return; }
+    /* (...and the bell waits for a counting VORTEX BOMB the same
+       way: the bomb detonates at the bell BEFORE any verdict is
+       computed, and its detonation releases the held verdict) */
     endMatch(); return;
   }
   botTick();
@@ -5241,6 +5774,7 @@ $("soundBtn2").addEventListener("click", toggleSound);
 $("pauseBtn").addEventListener("click", function(){ if (S.screen === "game" && !S.over) setPaused(!S.paused); });
 $("specialBtn").addEventListener("click", function(){
   if (S.paused || S.over) return;
+  if (berserkFrozen()) return; /* frozen by the Electric Berserker */
   if (S.player.recharge > 0) return;
   fireSpecial(S.player);
 });
