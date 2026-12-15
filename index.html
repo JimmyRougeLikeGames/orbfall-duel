@@ -289,6 +289,14 @@
     box-shadow: 0 0 0 1.5px rgba(200,205,216,.55), 0 0 12px rgba(168,173,186,.35), inset 0 0 10px rgba(0,0,0,.85); }
   .roworb[data-fam="black"]::after { background: radial-gradient(circle, rgba(178,184,196,.55) 0%, transparent 62%); }
   .roworb[data-fam="black"] .bub { background: radial-gradient(circle at 36% 32%, #d7dae0, #43464d 72%); }
+  /* INSPECTING — while one of the player's orbs is the one being
+     read in the readout box, that orb wears a matching ring in
+     its family color (--ic, set by setInspectHighlight to the
+     same accent the box glows with — silver-gray for black), so
+     the touched orb and the box read as one pair at a glance */
+  .roworb.inspecting { outline: 3px solid var(--ic, #fff); outline-offset: 1px; z-index: 5; }
+  .roworb.inspecting .rcore { box-shadow: 0 0 0 2px var(--ic, #fff), 0 0 18px var(--ic, #fff), 0 0 30px var(--ic, #fff); }
+  .roworb.inspecting::after { opacity: .85; }
   /* orb names: ONE small line only — 7.5px in a wide slot with
      tight letter-spacing, so even ANNIHILATION ORB fits on a single
      line and the whole player row (46px orb + 2px gap + ~10px name)
@@ -499,8 +507,17 @@
     text-align: center; pointer-events: none;
     display: flex; flex-direction: column; justify-content: center;
     background: rgba(10,7,26,.9); border: 1px solid rgba(255,255,255,.28); border-radius: 14px;
-    padding: 8px 16px 10px; opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s; }
+    padding: 8px 16px 10px; opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s, border-color .15s ease, box-shadow .15s ease; }
   #readout.battle { opacity: 1; visibility: visible; }
+  /* INSPECTING — while the player is reading one of his own orbs,
+     the box glows in that orb's FAMILY color (--inspect, set by
+     setInspectHighlight to the orb's accent: attack red, defense
+     blue, healing white, silver-gray for the black family) with a
+     border and layered glow strong enough to read at a glance on
+     a phone. The resting box keeps its plain look above. */
+  #readout.inspecting { border: 2px solid var(--inspect, #fff);
+    box-shadow: 0 0 0 1px var(--inspect, #fff), 0 0 22px var(--inspect, #fff), 0 0 44px var(--inspect, #fff),
+      inset 0 0 18px rgba(255,255,255,.14); }
   #readout .rwho { font-size: 11px; letter-spacing: .18em; font-weight: 700; opacity: .78; }
   #readout .rname { font-weight: 700; font-size: 20px; letter-spacing: .05em; line-height: 1.15; margin: 2px 0; }
   #readout .rdesc { font-size: 15px; line-height: 1.3; opacity: .94; }
@@ -1613,6 +1630,45 @@ function showAbility(f, orb) {
 function showOrbTouch(orb, forming) {
   sfx.ping();
   showReadout("YOUR ORB", orb, orbAccent(orb), forming ? "STILL FORMING" : null);
+  /* the inspection highlight lands WITH the info, at touch-down:
+     the box glows and this orb rings in its family color */
+  setInspectHighlight(orb);
+}
+/* ---------- INSPECT HIGHLIGHT (player's touch-to-read only) ----------
+   While the player reads one of his own orbs, BOTH the readout box
+   and that orb itself highlight in the orb's family color (the
+   orbAccent — silver-gray for the black family, never purple,
+   never near-black). Sticky exactly like the info: it stays after
+   a plain tap, moves when another of his orbs is touched, and
+   clears when the read orb is launched or the readout returns to
+   its resting state. Every OTHER readout use (launch / cast
+   flashes) clears it — showReadout clears by default and only the
+   touch-to-read path sets it, after its readout lands. */
+let inspectOrbRef = null, inspectElRef = null;
+function setInspectHighlight(orb) {
+  clearInspectHighlight();
+  if (!orb || !S.player) return;
+  const idx = S.player.slots ? S.player.slots.indexOf(orb) : -1;
+  if (idx < 0) return; /* not sitting in the player's row — nothing to ring */
+  inspectOrbRef = orb;
+  const color = orbAccent(orb);
+  const panel = $("readout");
+  panel.classList.add("inspecting");
+  panel.style.setProperty("--inspect", color);
+  const cell = rowEls[S.player.side] && rowEls[S.player.side][idx];
+  if (cell && cell.orb) {
+    inspectElRef = cell.orb;
+    inspectElRef.classList.add("inspecting");
+    inspectElRef.style.setProperty("--ic", color);
+  }
+}
+function clearInspectHighlight() {
+  inspectOrbRef = null;
+  inspectElRef = null;
+  const lit = document.querySelectorAll(".roworb.inspecting");
+  for (let i = 0; i < lit.length; i++) { lit[i].classList.remove("inspecting"); lit[i].style.removeProperty("--ic"); }
+  const panel = $("readout");
+  if (panel) { panel.classList.remove("inspecting"); panel.style.removeProperty("--inspect"); }
 }
 /* ---------- LARGE READOUT WINDOW (player's orb taps only) ----------
    Same words showToast composes, in the big panel below the scene.
@@ -1621,6 +1677,10 @@ function showOrbTouch(orb, forming) {
    warnings keep using #toast. */
 let readoutTimer = 0, readoutAt = 0;
 function showReadout(who, orb, color, tail) {
+  /* any readout that is not the touch-to-read inspection drops the
+     inspect highlight — a launched orb's flash, above all, clears
+     it (the touch path re-sets it right after its own call here) */
+  clearInspectHighlight();
   /* the tag line names the orb's FAMILY and where it lands; a caller
      may override the tail (a still-forming orb reads STILL FORMING) */
   $("readoutWho").textContent = who + (orb && orb.type
@@ -1636,6 +1696,7 @@ function showReadout(who, orb, color, tail) {
 }
 function resetReadoutForce() {
   clearTimeout(readoutTimer); readoutTimer = 0;
+  clearInspectHighlight(); /* the resting box keeps its plain, un-highlighted look */
   const panel = $("readout");
   panel.classList.add("resting");
   $("readoutWho").textContent = "";
@@ -1759,6 +1820,10 @@ function renderOrbRow(f) {
       cell.name.textContent = "";
     }
   }
+  /* if the orb being read has left the player's row — launched,
+     shattered by the rival, stolen — its highlight goes with it:
+     the ring never lingers on an empty slot and the box un-glows */
+  if (f === S.player && inspectOrbRef && f.slots.indexOf(inspectOrbRef) === -1) clearInspectHighlight();
 }
 function freeSlot(f){ for (let i = 0; i < 3; i++) if (!f.slots[i]) return i; return -1; }
 function randomOrb(){ return ORBS[(Math.random() * ORBS.length) | 0]; }
@@ -3181,6 +3246,7 @@ function startMatch() {
 function endMatch() {
   if (S.over) return;
   S.over = true;
+  clearInspectHighlight(); /* battle end: no inspection highlight survives the verdict */
   windStop(); /* the wind bed dies with the battle */
   thunderArmed = false; /* ...and the thunder chain stands down */
   musicStop(); /* the battle music stops at the verdict */
