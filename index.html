@@ -163,7 +163,7 @@
      fighter, the top and bottom orbs step a few pixels outward.
      Both stacks are fully face-up: element-colored orb + name
      label, so both arsenals can be read. A new orb FIZZLES IN
-     with a one-shot (~0.5s, unpressable while forming), a used
+     with a one-shot (~0.5s, readable but unlaunchable while forming), a used
      orb floats out with a one-shot; once an orb is ready it has
      a quiet LIFE — a breathing elemental glow and bubbles rising
      inside it (Jimmy's exception: six small orbs, transform/
@@ -222,10 +222,12 @@
   .roworb.empty .rcore { background: rgba(255,255,255,.05); box-shadow: none; border: 1.5px dashed rgba(255,255,255,.22); }
   .roworb.empty::after { opacity: 0; }
   .roworb.stunlocked { filter: grayscale(.55) brightness(.65); }
-  /* FORMING — a fresh orb FIZZLES IN over ~0.5s of game time: dim,
-     washed-out and unpressable (pointer-events off, button disabled)
-     until the fizzle completes. The bot waits for ready orbs too. */
-  .roworb.forming { pointer-events: none; }
+  /* FORMING — a fresh orb FIZZLES IN over ~0.5s of game time: dim
+     and washed-out until the fizzle completes. It stays touchable
+     for READING ONLY (a touch shows its info, tagged STILL
+     FORMING) — it can never be grabbed, dragged or launched while
+     forming; that gate lives in the grab / use paths, not here.
+     The bot waits for ready orbs too. */
   .roworb.forming .rcore { opacity: .5; filter: saturate(.35) brightness(1.35);
     animation: fizzleShake .5s linear; }
   /* the fizzle CRACKLES: the halo strobes in hard little sparks for
@@ -305,7 +307,7 @@
      but no effect was ever seen on the victim. The sequence is
      ~1.4s of one-shot visuals; while it plays, only the ORBS are
      stopped (flights/forming held in the game code) — the scene,
-     the clock and the fuses stay live throughout. */
+     the clock and the recharges stay live throughout. */
   #detLayer { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
     transform: translateZ(0); will-change: transform; }
   .proj { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; will-change: transform; }
@@ -331,7 +333,7 @@
   .handflare { position: absolute; border-radius: 50%; pointer-events: none;
     transform: translate(-50%,-50%); will-change: transform, opacity; opacity: 0; }
   /* DETONATION SEQUENCE EFFECTS — Jimmy's final ruling
-     (2026-12-14): at fuse zero the orbs stop, and in
+     (2026-12-14): when a special fires the orbs stop, and in
      #detLayer a FAST sequence plays — (1) a
      ring of SEE-THROUGH fire surrounds the CASTER in the color
      of the fire in their hands (BlackJack blue #6ec1ff, Sayj
@@ -384,14 +386,16 @@
      (gold asterisk on the player's) + status chips + HP number,
      ALL INLINE on one row (the HP number and chips are direct
      flex children of the plate — no wrapper line of their own),
-     line 2 = a thin health bar, line 3 = the special ENERGY
-     METER hairline (player only, exactly the meter renderHUD
-     drives; the bot's pre-cast charge meter stays hidden),
+     line 2 = a thin health bar, line 3 = the special RECHARGE
+     hairline (player only, exactly the recharge bar renderHUD
+     drives — it fills as the 60-second recharge elapses and
+     glows full at ready; the bot's recharge bar stays hidden),
      line 4 = the special readout as one micro-line — on the
-     player's strip it carries name + charge / READY, and on
-     EITHER strip a ticking special's countdown (name + seconds)
-     takes its place while the fuse runs. The bot's readout
-     shows ONLY its countdown, and only while ticking. Chips
+     player's strip it carries name + recharge countdown /
+     READY, and on EITHER strip a recharging special's
+     countdown (name + seconds) shows while the recharge runs.
+     The bot's readout shows ONLY its countdown, and only
+     while recharging. Chips
      are single-line, tiny and width-capped so they can never
      grow the strip. The fill is near-opaque so the strip stays
      readable over the bright film. ---------- */
@@ -418,16 +422,16 @@
     transform-origin: left center; }
   .plate.right .hpfill { background: linear-gradient(90deg, #37d67a, #9be33a); transform-origin: left center; }
   .hpfill.low { background: linear-gradient(90deg, #e63a2e, #ff8a3a); }
-  .meterbar { order: 5; flex: 1 0 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
-  .meterfill { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left center;
+  .rechargebar { order: 5; flex: 1 0 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .rechargefill { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left center;
     background: linear-gradient(90deg, #7a5cff, #c86bff); transition: transform .35s ease; }
-  .plate.right .meterfill { transform-origin: left center; }
-  .meterfill.full { background: linear-gradient(90deg, #ffd94a, #ff9d2e); box-shadow: 0 0 10px #ffd94a; }
+  .plate.right .rechargefill { transform-origin: left center; }
+  .rechargefill.full { background: linear-gradient(90deg, #ffd94a, #ff9d2e); box-shadow: 0 0 10px #ffd94a; }
   /* special readout segment — renderHUD fills the player's strip
-     with its charge / READY line, and EITHER strip with that
-     side's special countdown while its fuse ticks; otherwise the
-     element stays empty and collapsed (and the bot's meter bar
-     is hidden outright) */
+     with its recharge countdown / READY line, and EITHER strip
+     with that side's recharge countdown while it runs; otherwise
+     the element stays empty and collapsed (and the bot's
+     recharge bar is hidden outright) */
   .specread { order: 6; flex: 1 0 100%; min-width: 0; font-size: 8.5px; font-weight: 700; line-height: 1.15; letter-spacing: .08em; color: #ffd94a;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     text-shadow: 0 1px 4px #000; }
@@ -613,7 +617,7 @@
             <span class="hpnum" id="hpNumL"></span>
             <span class="chips" id="chipsL"></span>
             <div class="hpbar"><div class="hpfill" id="hpL"></div></div>
-            <div class="meterbar" id="meterBarL"><div class="meterfill" id="meterL"></div></div>
+            <div class="rechargebar" id="rechargeBarL"><div class="rechargefill" id="rechargeL"></div></div>
             <div class="specread" id="specL"></div>
           </div>
           <div class="plate right" id="plateR">
@@ -621,7 +625,7 @@
             <span class="hpnum" id="hpNumR"></span>
             <span class="chips" id="chipsR"></span>
             <div class="hpbar"><div class="hpfill" id="hpR"></div></div>
-            <div class="meterbar" id="meterBarR"><div class="meterfill" id="meterR"></div></div>
+            <div class="rechargebar" id="rechargeBarR"><div class="rechargefill" id="rechargeR"></div></div>
             <div class="specread" id="specR"></div>
           </div>
         </div>
@@ -641,7 +645,7 @@
     <!-- ======================= CONTROL ZONE ======================= -->
     <div id="controlZone">
       <div id="toast"><div class="twho" id="toastWho"></div><div class="tname" id="toastName"></div><div class="tdesc" id="toastDesc"></div></div>
-      <div id="readout" class="resting"><div class="rwho" id="readoutWho"></div><div class="rname" id="readoutName">SWIPE AN ORB TOWARD YOUR RIVAL TO CAST IT</div><div class="rdesc" id="readoutDesc"></div></div>
+      <div id="readout" class="resting"><div class="rwho" id="readoutWho"></div><div class="rname" id="readoutName">TAP AN ORB TO READ IT · SWIPE IT AT YOUR RIVAL TO CAST IT</div><div class="rdesc" id="readoutDesc"></div></div>
       <div id="controls">
         <button id="specialBtn" type="button" disabled>SPECIAL<small>SKY SPIKES</small></button>
       </div>
@@ -676,7 +680,7 @@
     <div class="tally" id="tallyLine">WINS <b>0</b> · LOSSES <b>0</b> · DRAWS <b>0</b></div>
     <button id="soundBtn" type="button">SOUND: ON</button>
     <div class="musicCredit">'Goliath' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au</div>
-    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be grabbed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Swipe one of your orbs toward your rival to launch it — press it, drag it toward the other fighter and let it fly; a plain tap won't fire it, and a short or wrong-way drag settles back into place. A launched orb floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. Fill your special meter and unleash it: the spell is cast and a 1:00 countdown starts in the life strip above the caster — yours shows in your strip, the rival's in its strip — and when it hits zero the special fires and every orb stops where it hangs: a ring of see-through fire surrounds the caster in the color of the fire in their hands — blue for BlackJack, orange for Sayj — a beam of light shoots up into the sky, and the caster's power rains down on the rival, all in about a second and a half, while the match clock and the other countdown keep running. The instant the rain strikes, the hit lands — one whole chunk off the rival's health bar in a single step — and the orbs fly on. BlackJack's SKY SPIKES strike for one critical hit of 45, the heaviest single hit in the game, while spikes of light rain down. Sayj's SKY FIRE hits for 33 as the fire strikes, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off, while fire rains down. Nothing sits in the arena while the countdown ticks. First to zero health loses, or most health wins when the 7:00 clock runs out — and when the battle ends, the narrator announces the winner by name.</div>
+    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be grabbed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Swipe one of your orbs toward your rival to launch it — press it, drag it toward the other fighter and let it fly; a plain tap won't fire it, and a short or wrong-way drag settles back into place. A launched orb floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. There is no meter to fill and no fuse countdown. Each special runs on a straight 60-second recharge, counted down in the life strip above its fighter — yours shows in your strip, the rival's in its strip — and both specials start the match on recharge, so the first press only becomes available when the first 60 seconds have run out. When your special shows READY, press SPECIAL and it fires at once: every orb stops where it hangs, a ring of see-through fire surrounds the caster in the color of the fire in their hands — blue for BlackJack, orange for Sayj — a beam of light shoots up into the sky, and the caster's power rains down on the rival, all in about a second and a half, while the match clock keeps running. The instant the rain strikes, the hit lands — one whole chunk off the rival's health bar in a single step — and the orbs fly on. Firing starts a fresh 60-second recharge for the caster, counted down in their strip before the special can fire again, and the rival lives by exactly the same rule. BlackJack's SKY SPIKES strike for one critical hit of 45, the heaviest single hit in the game, while spikes of light rain down. Sayj's SKY FIRE hits for 33 as the fire strikes, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off, while fire rains down. First to zero health loses, or most health wins when the 7:00 clock runs out — and when the battle ends, the narrator announces the winner by name.</div>
   </div>
 
   <!-- ======================= END ======================= -->
@@ -709,7 +713,7 @@ const EL_COLORS = {
      RED   = ATTACK        (20) — direct damage, multi-hit, burn,
              poison, power buff, knockback blasts, rare finishers.
      BLUE  = DEFENSE       (14) — shields, damage-reduction veils,
-             reflect, stun, steal, special-charge boosts.
+             reflect, stun, steal, special-recharge boosts.
      WHITE = HEALING       (14) — direct heals, heal-over-time
              regen, cleanse, and one rare miracle heal.
      BLACK = THEFT & RUIN  (12) — health steal (take health straight
@@ -737,7 +741,7 @@ const EL_COLORS = {
      stun     damage a-b and foe is stunned — cannot use orbs
               for a few seconds                              (BLUE)
      steal    steal a random orb from the foe's row          (BLUE)
-     charge   gain a special-meter charge                    (BLUE)
+     charge   hasten the special recharge by a seconds       (BLUE)
      heal     heal self a-b                                  (WHITE)
      regen    heal a per second for b seconds                (WHITE)
      cleanse  removes burn, poison and stun from you         (WHITE)
@@ -747,6 +751,8 @@ const EL_COLORS = {
               refills on the normal 4.5-second form cycle    (BLACK)
    ===================================================================== */
 const FAMILY_COLORS = { red:"#ff5148", blue:"#57b6ff", white:"#f2f5ff", black:"#16161a" };
+/* family names as the readout / toast tag lines speak them */
+const FAMILY_NAMES = { red:"ATTACK", blue:"DEFENSE", white:"HEALING", black:"THEFT & RUIN" };
 const TYPE_FAMILY = {
   dmg:"red", multi:"red", burn:"red", poison:"red", buff:"red", kb:"red", finisher:"red",
   shield:"blue", reduce:"blue", reflect:"blue", stun:"blue", steal:"blue", charge:"blue",
@@ -801,8 +807,8 @@ const ORB_ROSTER = [
   /* --- Steal (2) --- */
   ["Pilfer Orb","Shadow","steal",0,0,0,"Pilfers a random orb from the foe's row."],
   ["Bandit's Grasp","Metal","steal",0,0,0,"A bandit's grasping hand steals a foe's orb."],
-  /* --- Special charge (1) --- */
-  ["Hero's Heart","Light","charge",40,0,0,"A hero's heart blazes — special charge +40."],
+  /* --- Special recharge (1) --- */
+  ["Hero's Heart","Light","charge",40,0,0,"A hero's heart blazes — hastens your special's recharge by 40 seconds."],
   /* ================= WHITE — HEALING (14) ================= */
   /* --- Direct heal (9) --- */
   ["Dawn Mender","Light","heal",10,16,0,"Dawn light knits wounds closed."],
@@ -867,9 +873,8 @@ function orbAccent(orb) { return orb && orb.family === "black" ? "#d5d8df" : (or
 /* One magical sound language: the effects are all synthesized live
    in WebAudio — no audio files, no added weight. Every effect is an
    event-driven one-shot through a single master gain under the
-   SOUND toggle; the only sustained voices are the special-fuse hum
-   and the faint wind bed, and both stop with the toggle, the
-   verdict, and PAUSE. (The file-based voices — the winner
+   SOUND toggle; the only sustained voice is the faint wind bed,
+   and it stops with the toggle, the verdict, and PAUSE. (The file-based voices — the winner
    calls, the situational character grunts, and the "Goliath"
    battle music — live on their own element paths, governed by
    the same toggle; see playWinnerVoice, the CHARACTER GRUNTS
@@ -1079,8 +1084,6 @@ const sfx = {
     whoosh(1.0, .048, 240, 1200);
     [1568, 2093, 2637].forEach(function(n, i){ bell(n * (his ? .89 : 1.06), .3 + i * .11, .033, .7); });
   },
-  /* SPECIAL FUSE — a soft low pulse, once a second in the final 10 */
-  dramPulse: function(){ tone(62, .16, "sine", .055); tone(124, .1, "sine", .018); },
   /* DETONATION — deep sub boom + shimmering fallout sparkle */
   detonate: function(){
     tone(66, 1.0, "sine", .29, 0, 26);
@@ -1108,41 +1111,13 @@ const sfx = {
     }
   }
 };
-/* deep charging hum while any special fuse counts down */
-let humNodes = null;
-function humStart() {
-  if (humNodes || !soundOn) return;
-  const c = ac(); if (!c) return;
-  try {
-    const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
-    o.type = "sine"; o.frequency.value = 55;
-    o2.type = "triangle"; o2.frequency.value = 82.5;
-    g.gain.value = 0.0001;
-    g.gain.exponentialRampToValueAtTime(0.055, c.currentTime + 0.6);
-    o.connect(g); o2.connect(g); g.connect(master);
-    o.start(); o2.start();
-    humNodes = { o: o, o2: o2, g: g };
-  } catch(e) {}
-}
-function humStop() {
-  if (!humNodes) return;
-  try {
-    const c = AC, h = humNodes; humNodes = null;
-    if (c) { h.g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.25); setTimeout(function(){ try { h.o.stop(); h.o2.stop(); } catch(e) {} }, 320); }
-  } catch(e) { humNodes = null; }
-}
-function humSync() {
-  const any = (S.player && S.player.dramatic) || (S.bot && S.bot.dramatic);
-  if (any && !S.paused && !S.over) humStart(); else humStop();
-}
 /* ---------- AMBIENCE — a light wind bed under the battle: one
    looped noise source through a lowpass, breathing slowly via LFOs on
    the filter and gain (all node-driven, nothing per-frame). Raised
    from the old near-silent level so the wind is actually audible,
    but still gentle — it never competes with orb or impact sounds.
    Starts at battle start, stops at the verdict, and freezes with
-   PAUSE and the SOUND toggle via windSync — same lifecycle as
-   the hum. ---------- */
+   PAUSE and the SOUND toggle via windSync. ---------- */
 let windNodes = null;
 function windStart() {
   if (windNodes || !soundOn) return;
@@ -1393,8 +1368,8 @@ let clipAudioBlocked = false;
    clip plays, the scene film is HELD paused. On Jimmy's iPhone the
    clip is a second simultaneous video decode running alongside the
    looping scene film, and the second stream never paints a frame
-   in the app viewer — the cast resolved on game time (the fuse
-   started, the 45 landed) but the cast ANIMATION never showed.
+   in the app viewer — the cast resolved on game time (the beat
+   fired, the 45 landed) but the cast ANIMATION never showed.
    A paused scene film is not decoding, so the clip gets the decoder
    to itself; the scene resumes when the clip ends. Every clip on
    this player (special cast, detonation unleash, knockback, KO,
@@ -1485,9 +1460,8 @@ function pollClips() {
      started), NOT on the clip's video clock. On some phones a clip can
      report "playing" while its decoder clock stalls, so currentTime
      never reaches the impact moment and the beat silently never fires
-     — that is what swallowed the special: fireSpecial() zeroes the
-     meter up front, and the fuse only starts at the cast
-     clip's onImpact. Game time freezes under gold PAUSE (correct), so
+     — that is what once swallowed a beat: a job's effect hung on
+     a stalled clip clock and silently never fired. Game time freezes under gold PAUSE (correct), so
      beats land on schedule whether or not the film's clock advances;
      the video is visual accompaniment only — it still plays, still
      shows, still unloads after, and an early v.ended still ends the
@@ -1520,6 +1494,7 @@ function pollClips() {
 function resetClips() {
   clipQueue.length = 0; clipJob = null; clipFrozen = false;
   orbStopUntil = -1; orbFrozenAnims = []; /* no orb-stop survives a reset */
+  pendingDetonations = 0; S.bellPending = false; /* ...and no pending impact or held bell verdict does either */
   const v = $("vidClip");
   v.classList.remove("on"); v.pause();
   v.removeAttribute("src"); v.load();
@@ -1528,7 +1503,7 @@ function resetClips() {
 
 function newFighter(key, side) {
   return { key:key, side:side, name:FIGHTERS[key].name, hp:100, maxhp:100,
-    slots:[null,null,null], formAt:[0,0,0], meter:0, shield:0, buff:0, dot:null, dotT:0, stunned:false, stunT:0, blades:0, dramatic:null, using:false,
+    slots:[null,null,null], formAt:[0,0,0], recharge:RECHARGE_SECONDS, rechargeShown:RECHARGE_SECONDS, shield:0, buff:0, dot:null, dotT:0, stunned:false, stunT:0, blades:0, using:false,
     veil:null, reflect:0, regen:null, regenT:0, buckled:false };
 }
 const S = {
@@ -1536,7 +1511,8 @@ const S = {
   paused:false, over:false, tallySaved:false,
   clock:420, gtime:0, lastTs:0,
   events:[], botPlan:null, botRestUntil:0,
-  defeat:null, defeatStaged:false /* the depletion sequence: knees beat + winner call, staged before endMatch */
+  defeat:null, defeatStaged:false, /* the depletion sequence: knees beat + winner call, staged before endMatch */
+  bellPending:false /* the 7:00 bell has rung while a special's impact is still pending — the points verdict waits for it */
 };
 let record = { w:0, l:0, d:0 };
 try { const r = JSON.parse(localStorage.getItem("orbfallDuelRecord") || "null"); if (r) record = r; } catch(e) {}
@@ -1569,7 +1545,7 @@ function abilityText(o) {
     case "kb":       return "Blast damage " + R + ".";
     case "stun":     return "Damage " + R + " — the rival is stunned: no orbs can be used for a few seconds.";
     case "steal":    return "Steal a random orb from the rival.";
-    case "charge":   return "Special meter +" + o.a + ".";
+    case "charge":   return "Hastens your special's recharge by " + o.a + " seconds.";
     case "reduce":   return "Veil: the next " + o.b + (o.b > 1 ? " hits" : " hit") + " against you deal " + o.a + "% less damage.";
     case "reflect":  return "Reflect: the next hit you take returns " + o.a + "% of its damage to the attacker.";
     case "regen":    return "Regen: heal " + o.a + " a second for " + o.b + " seconds.";
@@ -1580,10 +1556,10 @@ function abilityText(o) {
   }
 }
 function showToast(who, orb, color) {
-  /* a real roster orb reads out in full: name, element, whether it hits the
+  /* a real roster orb reads out in full: name, family, whether it hits the
      rival or works on the holder, and exactly what it does */
   $("toastWho").textContent = who + (orb && orb.type
-    ? " \u00b7 " + orb.el.toUpperCase() + " \u00b7 " + (SELF_TYPES[orb.type] ? "WORKS ON YOU" : "HITS THE RIVAL") : "");
+    ? " \u00b7 " + FAMILY_NAMES[orb.family] + " \u00b7 " + (SELF_TYPES[orb.type] ? "WORKS ON YOU" : "HITS THE RIVAL") : "");
   $("toastName").textContent = orb.name;
   $("toastName").style.color = color || "#fff";
   $("toastDesc").textContent = orb && orb.type ? abilityText(orb) + " " + orb.desc : (orb.desc || "");
@@ -1597,15 +1573,29 @@ function showAbility(f, orb) {
   if (f === S.player) showReadout("YOUR ORB", orb, orbAccent(orb));
   else showToast("RIVAL'S ORB", orb, orbAccent(orb));
 }
+/* TOUCH-TO-READ (Jimmy's order): the moment the player's finger lands
+   on one of his own row orbs — the same pointerdown that may become a
+   swipe — that orb's full info stands in the readout, BEFORE any
+   launch decision, and a plain tap leaves it standing until another
+   orb is touched or one is launched. Reading is not launching: a
+   still-forming orb reads too (its tag tail says STILL FORMING), and
+   reading works while stunned — the grab / use paths keep their own
+   readiness and stun gates exactly as they are. */
+function showOrbTouch(orb, forming) {
+  sfx.ping();
+  showReadout("YOUR ORB", orb, orbAccent(orb), forming ? "STILL FORMING" : null);
+}
 /* ---------- LARGE READOUT WINDOW (player's orb taps only) ----------
    Same words showToast composes, in the big panel below the scene.
    A readout stays up until the next player tap, and never for less
    than ~5 seconds. The bot's announcements and the STUNNED / NO ROOM
    warnings keep using #toast. */
 let readoutTimer = 0, readoutAt = 0;
-function showReadout(who, orb, color) {
+function showReadout(who, orb, color, tail) {
+  /* the tag line names the orb's FAMILY and where it lands; a caller
+     may override the tail (a still-forming orb reads STILL FORMING) */
   $("readoutWho").textContent = who + (orb && orb.type
-    ? " \u00b7 " + orb.el.toUpperCase() + " \u00b7 " + (SELF_TYPES[orb.type] ? "WORKS ON YOU" : "HITS THE RIVAL") : "");
+    ? " \u00b7 " + FAMILY_NAMES[orb.family] + " \u00b7 " + (tail || (SELF_TYPES[orb.type] ? "WORKS ON YOU" : "HITS THE RIVAL")) : "");
   const nm = $("readoutName");
   nm.textContent = orb.name;
   nm.style.color = color || "#fff";
@@ -1621,7 +1611,7 @@ function resetReadoutForce() {
   panel.classList.add("resting");
   $("readoutWho").textContent = "";
   const nm = $("readoutName");
-  nm.textContent = "SWIPE AN ORB TOWARD YOUR RIVAL TO CAST IT";
+  nm.textContent = "TAP AN ORB TO READ IT \u00b7 SWIPE IT AT YOUR RIVAL TO CAST IT";
   nm.style.color = "";
   $("readoutDesc").textContent = "";
 }
@@ -1692,7 +1682,13 @@ function buildOrbRows() {
         el.addEventListener("pointerdown", function(ev) {
           ev.preventDefault();
           if (S.paused || S.over || S.screen !== "game") return;
-          if (mine) startOrbDrag(idx, ev, el);
+          if (mine) {
+            /* the touch reads FIRST — the orb's info is up while the
+               finger is still down, before any swipe decision */
+            const o = S.player && S.player.slots[idx];
+            if (o) showOrbTouch(o, !orbReady(S.player, idx));
+            startOrbDrag(idx, ev, el);
+          }
           else { const o = S.bot && S.bot.slots[idx]; if (o) showAbility(S.bot, o); }
         });
         if (mine) {
@@ -1721,7 +1717,10 @@ function renderOrbRow(f) {
     cell.orb.classList.toggle("forming", !!orb && !ready);
     cell.orb.classList.toggle("alive", ready);
     cell.orb.classList.toggle("stunlocked", !!f.stunned && !!orb);
-    if (cell.orb.tagName === "BUTTON") cell.orb.disabled = !!orb && !ready;
+    /* a forming orb's button is deliberately NOT disabled: the touch
+       must land so the player can READ it (tagged STILL FORMING).
+       Launching stays gated in startOrbDrag / useOrb, which re-check
+       orbReady — a forming orb cannot be grabbed or used. */
     if (orb) {
       cell.orb.style.setProperty("--oc", orb.color);
       cell.orb.dataset.fam = orb.family;
@@ -1736,8 +1735,9 @@ function freeSlot(f){ for (let i = 0; i < 3; i++) if (!f.slots[i]) return i; ret
 function randomOrb(){ return ORBS[(Math.random() * ORBS.length) | 0]; }
 /* FIZZLE IN — a fresh row orb materializes with a ~0.5s fizzle /
    sparkle one-shot. Until the fizzle completes the slot is FORMING:
-   visibly taking shape, not pressable — the player's button is
-   disabled and the bot only ever picks ready orbs. When the fizzle
+   visibly taking shape, not launchable — a touch on it only READS
+   it (the grab re-checks readiness) and the bot only ever picks
+   ready orbs. When the fizzle
    completes the orb comes ALIVE (breathing glow + bubbles) = ready.
    Runs on game time, so gold PAUSE freezes the fizzle too. A STOLEN
    orb takes the full 4.5 seconds to tame (formTime 4.5): it
@@ -1790,8 +1790,8 @@ function dealRows() {
    after the spend (Jimmy's number, 2026-12-14 — supersedes the
    old 3.0s): the slot sits empty for 4.0s, then a new random orb
    fizzles in with the spawn twinkle and settles over the last
-   0.5s, unpressable until it does — ready and pressable at
-   spend + 4.5s. Scheduled on game time, so gold PAUSE freezes
+   0.5s, unlaunchable until it does (readable by touch) — ready
+   and launchable at spend + 4.5s. Scheduled on game time, so gold PAUSE freezes
    the refill too. */
 function scheduleRefill(f, idx) {
   schedule(4.0, function() {
@@ -1864,27 +1864,29 @@ function renderHUD() {
     }
     fill.classList.toggle("low", hp <= 30);
     $("hpNum" + sfx).textContent = hp + " HP";
-    const mf = $("meter" + sfx);
-    mf.style.transform = "scaleX(" + (Math.min(100, f.meter) / 100) + ")";
-    mf.classList.toggle("full", f.meter >= 100);
-    /* SPECIAL DISPLAY — BOTH SIDES: while a side's special fuse
-       ticks, that side's own strip shows the countdown in its
-       readout (special name + seconds, e.g. "SKY SPIKES · 0:47")
-       — both may tick at once, each in its own strip. Otherwise
-       the player's strip keeps its charge readout (name + % /
-       READY) and its meter bar, exactly as before; the bot's
-       pre-cast charge meter stays hidden and its readout stays
-       empty — only its countdown ever appears, and only while
-       ticking. */
+    const mf = $("recharge" + sfx);
+    /* the thin bar shows RECHARGE PROGRESS: it fills as the 60
+       seconds elapse and glows full the moment the special is
+       READY (recharge at zero) */
+    mf.style.transform = "scaleX(" + (1 - Math.max(0, f.recharge) / RECHARGE_SECONDS) + ")";
+    mf.classList.toggle("full", f.recharge <= 0);
+    /* SPECIAL DISPLAY — BOTH SIDES: while a side's special
+       recharges, that side's own strip shows the countdown in
+       its readout (special name + seconds, e.g. "SKY SPIKES ·
+       0:47") — both may count down at once, each in its own
+       strip. At zero the player's strip flips to READY and its
+       recharge bar stays visible; the bot's strip returns to
+       its resting empty readout and its recharge bar stays
+       hidden — only its countdown ever appears, and only while
+       recharging. */
     const isPlayer = f === S.player;
-    $("meterBar" + sfx).style.display = isPlayer ? "" : "none";
+    $("rechargeBar" + sfx).style.display = isPlayer ? "" : "none";
     const specEl = $("spec" + sfx);
     const sname = FIGHTERS[f.key].special;
-    if (f.dramatic) {
-      specEl.textContent = sname + " \u00b7 " + fmtClock(f.dramatic.remaining);
+    if (f.recharge > 0) {
+      specEl.textContent = sname + " \u00b7 " + fmtClock(f.recharge);
     } else if (isPlayer) {
-      specEl.textContent = f.meter >= 100 ? sname + " \u00b7 READY"
-        : sname + " \u00b7 " + Math.floor(f.meter) + "%";
+      specEl.textContent = sname + " \u00b7 READY";
     } else {
       specEl.textContent = "";
     }
@@ -1901,11 +1903,11 @@ function renderHUD() {
   const sb = $("specialBtn");
   const mine = S.player;
   sb.querySelector("small").textContent = FIGHTERS[mine.key].special;
-  const ready = mine.meter >= 100 && !mine.dramatic && !S.over;
+  const ready = mine.recharge <= 0 && !S.over;
   sb.classList.toggle("ready", ready);
   sb.disabled = !ready;
-  sb.childNodes[0].textContent = mine.dramatic ? "SPECIAL \u00b7 " + fmtClock(mine.dramatic.remaining)
-    : mine.meter >= 100 ? "SPECIAL READY" : "SPECIAL " + Math.floor(mine.meter) + "%";
+  sb.childNodes[0].textContent = mine.recharge > 0 ? "SPECIAL \u00b7 " + fmtClock(mine.recharge)
+    : "SPECIAL READY";
 }
 function fmtClock(sec) {
   sec = Math.max(0, Math.ceil(sec));
@@ -1929,8 +1931,8 @@ function fmtClock(sec) {
    visible. A plain tap, a drag that stops short of the threshold,
    or a drag the wrong way does NOT launch: released early, the orb
    settles back into its slot behind the fighter. Forming (fizzling)
-   orbs cannot be grabbed — their buttons are disabled while forming
-   and the grab re-checks readiness — and the stun lock blocks the
+   orbs cannot be grabbed — the grab re-checks readiness and refuses
+   them (a touch on one only reads it) — and the stun lock blocks the
    grab exactly as it blocked the tap. The rival's direction is read
    from the fighters' live positions at grab time, so the swipe
    always points at the other fighter, whichever one the player
@@ -2006,7 +2008,6 @@ function useOrb(f, idx) {
   f.slots[idx] = null;
   renderOrbRow(f);
   scheduleRefill(f, idx);
-  gainMeter(f, 8); /* the old capture gain, now paid when an orb is USED */
   renderHUD();
   /* the large readout flashes the orb's info as it goes off */
   if (f === S.player) showReadout("YOUR ORB", orb, orbAccent(orb));
@@ -2053,12 +2054,6 @@ function useOrb(f, idx) {
 }
 
 /* ============================ DAMAGE / EFFECTS ============================ */
-function gainMeter(f, amt){
-  if (f.dramatic) return; /* meter locked while a special fuse counts down */
-  const before = f.meter;
-  f.meter = Math.min(100, f.meter + amt);
-  if (before < 100 && f.meter >= 100 && !S.over) sfx.specialReady(f !== S.player); /* meter full — the deep chime swell announces it */
-}
 function dealDamage(att, def, amount, opts) {
   opts = opts || {};
   amount = Math.round(amount);
@@ -2084,13 +2079,6 @@ function dealDamage(att, def, amount, opts) {
   def.hp = Math.max(0, def.hp - amount);
   noteHpDrop(def, hpBefore); /* the below-half buckle watches every drop */
   playHitGrunt(def, amount); /* the victim's pain, scaled by the landed hit */
-  /* opts.noMeter: the hit pays the ATTACKER no special-meter charge
-     (the special detonation passes it — Jimmy's "then it resets":
-     a detonated special leaves its caster at 0, not at the 22.5 /
-     16.5 the hit itself used to pay back). The victim's ordinary
-     damage-taken gain below is untouched. */
-  if (!opts.noMeter) gainMeter(att, amount * .5);
-  gainMeter(def, amount * .65);
   /* BLUE reflect: the next landed hit returns a capped share of its
      damage to the attacker, once, then the mirror is spent. Raw
      return — no shield, veil or re-reflect on the way back. */
@@ -2337,8 +2325,14 @@ function resolveOrb(f, foe, orb, done) {
       break;
     }
     case "charge": {
-      gainMeter(f, orb.a);
-      const c = centerOf(fighterEl(f)); pop(c.x, c.y - 30, "SPECIAL +" + orb.a, "#ff9df0", 18);
+      /* Hero's Heart: cut orb.a SECONDS from the caster's remaining
+         special recharge (never below zero; wasted if the special
+         is already READY, as a capped gain was). If the cut
+         brings the recharge to zero, the ready chime sounds. */
+      const rcBefore = f.recharge;
+      f.recharge = Math.max(0, f.recharge - orb.a);
+      if (rcBefore > 0 && f.recharge <= 0 && !S.over) sfx.specialReady(f !== S.player);
+      const c = centerOf(fighterEl(f)); pop(c.x, c.y - 30, "RECHARGE -" + orb.a + "s", "#ff9df0", 18);
       sfx.charge(); /* the quickening sparkle run */
       break;
     }
@@ -2428,17 +2422,22 @@ function finishAction(f) {
   if (S.player.hp <= 0 || S.bot.hp <= 0) checkDefeat(null);
 }
 
-/* ============================ SPECIALS — THE 60-SECOND FUSE ============================
-   Activation plays NO film (Jimmy's order — the cast films are
-   out): the cast shout sounds, the meter locks, and a 60-second
-   fuse starts at once and simply ticks in the caster's own
-   life strip (special name + seconds) while the battle continues —
-   NOTHING is spawned in the arena: no sphere, no field element, for
-   either side. Both fuses may tick at once, each shown in its own
-   strip. At zero the special fires: the orbs stop, a fast ring /
-   beam / rain sequence plays (~1.2–1.5s), and the hit lands as
-   one chunk off the victim's bar the instant the rain strikes —
-   then the orbs resume (see THE DETONATION below).
+/* ============================ SPECIALS — PRESS FIRES, 60-SECOND RECHARGE ============================
+   PRESS = FIRE (Jimmy's order, 2026-12-14): there is NO fuse and
+   NO meter. Readiness is a straight 60-second RECHARGE per
+   fighter, counted down on game time in the caster's own life
+   strip (special name + seconds) and, for the player, on the
+   SPECIAL button. At zero the special is READY; above zero it
+   cannot fire — the button is disabled and the press handler
+   guards on it. Both specials start a match ON RECHARGE at 60,
+   so the first press becomes available when the first recharge
+   completes, for player and bot alike. Pressing (or the bot
+   casting) fires AT ONCE: the cast shout and cast grunt sound,
+   NO cast film plays (Jimmy's order — the cast films are out),
+   NOTHING is spawned in the arena, and the detonation sequence
+   starts immediately (see THE DETONATION below). Firing starts
+   that fighter's recharge at 60 again — it cannot fire twice
+   inside 60 seconds.
    The two specials land differently (Jimmy's definitions):
      SWORDSMAN — SKY SPIKES: spikes of light strike the rival —
        ONE critical hit of 45, the heaviest single hit in the game.
@@ -2449,56 +2448,47 @@ function finishAction(f) {
    Both impact hits go through shields (throughShield) and are blunted
    by a held veil, exactly like any hit through dealDamage; the burn
    ticks subtract health directly, like every other dot tick.        */
-const DRAMATIC_SECONDS = 60;
-const DRAMATIC_DAMAGE = 45;      /* SKY SPIKES — the full 45 in one hit */
+const RECHARGE_SECONDS = 60;
+const SPECIAL_DAMAGE = 45;      /* SKY SPIKES — the full 45 in one hit */
 const SKY_FIRE_IMPACT = 33;      /* SKY FIRE — impact hit... */
-const SKY_FIRE_BURN = { kind: "burn", per: 3, turns: 4 }; /* ...plus 3×4 burn = 45 total */
-const DRAMATIC_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a" };
+const SKY_FIRE_BURN = { kind: "burn", per: 3, turns: 4 }; /* ...plus 3x4 burn = 45 total */
+const SPECIAL_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a" };
 function fireSpecial(f) {
-  if (f.dramatic || f.meter < 100 || S.over || S.defeat) return;
-  f.meter = 0;
+  if (f.recharge > 0 || S.over || S.defeat) return;
+  /* firing starts the 60-second recharge at once, so neither the
+     player nor the bot can fire twice inside 60 seconds */
+  f.recharge = RECHARGE_SECONDS;
+  f.rechargeShown = RECHARGE_SECONDS;
   renderHUD();
   sfx.cast(f); /* the grand casting swell, pitched per fighter */
   playGrunt(f.key, "cast"); /* the caster's bigger effort shout */
   /* NO CAST FILM (Jimmy's order): casting a special plays no film
-     over the stage for either side — the shout, the meter lock and
-     the fuse starting are the whole cast, and the stage stays on
+     over the stage for either side — the shout and the detonation
+     sequence starting are the whole cast, and the stage stays on
      the living scene film. No orb or sphere is spawned either. */
-  startFuse(f);
+  startDetonation(f);
 }
-function startFuse(f) {
-  if (S.over || f.dramatic) return;
-  /* the fuse is pure state: a remaining time and the last whole
-     second shown. Its only visible face is the countdown in the
-     caster's own life strip, which renderHUD drives — the field
-     stays completely clear. */
-  f.dramatic = { remaining: DRAMATIC_SECONDS, lastShown: -1 };
-  renderHUD();
-  humSync();
-}
-function tickDramatics(dt) {
+function tickRecharges(dt) {
   [S.player, S.bot].forEach(function(f){
-    if (!f || !f.dramatic) return;
-    const d = f.dramatic;
-    d.remaining -= dt;
-    const shown = Math.max(0, Math.ceil(d.remaining));
-    if (shown !== d.lastShown) {
-      d.lastShown = shown;
-      if (shown <= 10 && shown > 0) sfx.dramPulse(); /* final 10 seconds: a soft low pulse over the hum, once a second, either side's fuse */
+    if (!f || f.recharge <= 0) return;
+    f.recharge = Math.max(0, f.recharge - dt);
+    const shown = Math.max(0, Math.ceil(f.recharge));
+    if (shown !== f.rechargeShown) {
+      f.rechargeShown = shown;
       renderHUD(); /* BOTH strips: whichever side's second changed, both countdowns repaint from state */
     }
-    if (d.remaining <= 0) detonateDramatic(f);
+    if (f.recharge <= 0 && !S.over) sfx.specialReady(f !== S.player); /* recharge complete — the deep chime swell announces READY */
   });
 }
 /* THE DETONATION (Jimmy's final ruling, 2026-12-14 evening —
    "No — the orbs stop from the cast of the special to the end of
    the special's impact", with the ring, the beam up, and the
-   special raining down kept): at fuse zero the special FIRES and,
+   special raining down kept): the press FIRES the special and,
    for one short tight window (~1.2–1.5s — NOT the old 3.6s):
      - ALL ORBS STOP (see stopOrbsForDetonation): in-flight orbs
        freeze mid-air, no new launches by player or bot, orb
        forming pauses. ONLY the orbs stop — game time and the
-       match clock keep running, the other side's fuse keeps
+       match clock keep running, the other side's recharge keeps
        counting down, the scene stays live, and gold PAUSE still
        works on top. No whole-stage WAAPI snapshot, no stage cut
        or hold-dark: this is not the old full-battle freeze.
@@ -2519,19 +2509,23 @@ function tickDramatics(dt) {
        same instant the orbs RESUME: frozen flights complete,
        launching and forming continue. A lethal impact runs the
        full defeat sequence (knees beat → winner call → verdict).
-   The caster's meter reset is unchanged: fireSpecial zeroed it,
-   gainMeter stayed locked while the fuse ticked, and the impact's
-   dealDamage passes noMeter, so the hit pays the caster NOTHING
-   back — the meter refills from scratch through ordinary play. */
+   The caster's recharge is already running: fireSpecial set it
+   to 60 the instant the special fired, and it counts down on
+   game time through the sequence and beyond — the impact pays
+   it nothing back, so the next press waits the full 60. */
 const DET_PALETTES = {
   sword: { main: "#6ec1ff", soft: "rgba(110,193,255,.32)", glow: "rgba(110,193,255,.45)" },
   mage:  { main: "#ff8a3a", soft: "rgba(255,138,58,.32)", glow: "rgba(255,110,40,.45)" }
 };
-const DET_VIS_SECS = 1.45;   /* the fast sequence's full length: fuse zero → the rain's impact, and the orb-stop window */
+const DET_VIS_SECS = 1.45;   /* the fast sequence's full length: the cast → the rain's impact, and the orb-stop window */
 /* ORB STOP state: game time until which the orbs are stopped, and
    the orb animations the stop is holding mid-flight / mid-fizzle */
 let orbStopUntil = -1;
 let orbFrozenAnims = [];
+/* impacts still pending inside their sequence window — the 7:00
+   bell waits for these to land and count before any points
+   verdict is decided (see the clock in the main loop) */
+let pendingDetonations = 0;
 function stopOrbsForDetonation() {
   orbStopUntil = Math.max(orbStopUntil, S.gtime + DET_VIS_SECS);
   /* forming pauses: every still-forming slot's ready deadline
@@ -2547,8 +2541,8 @@ function stopOrbsForDetonation() {
   S.events.forEach(function(ev){ if (ev.orbBound && ev.at > S.gtime) ev.at += DET_VIS_SECS; });
   /* flights freeze mid-air: pause ONLY the orbs' own animations —
      projectile flights, float-to-hand ghosts, forming fizzle-ins.
-     The scene film, the clock, the fuses and every other layer
-     stay live: this is not the old whole-stage freeze. */
+     The scene film, the clock, the recharges and every other
+     layer stay live: this is not the old whole-stage freeze. */
   try {
     document.getAnimations().forEach(function(a){
       if (a.playState !== "running") return;
@@ -2567,15 +2561,13 @@ function resumeOrbsAfterDetonation() {
   const held = orbFrozenAnims; orbFrozenAnims = [];
   held.forEach(function(a){ try { a.play(); } catch(e) {} }); /* frozen flights complete their flight */
 }
-function detonateDramatic(f) {
-  const d = f.dramatic;
-  if (!d) return;
+function startDetonation(f) {
   if (S.over || S.defeat) return; /* a finished match — or one already in its defeat sequence — has no detonation left to fire */
-  f.dramatic = null;
   const foe = foeOf(f);
-  humSync(); renderHUD();
+  renderHUD();
+  pendingDetonations++;
   const cc = centerOf(fighterEl(f));
-  pop(cc.x, cc.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", DRAMATIC_COLORS[f.key], 23, $("detLayer"));
+  pop(cc.x, cc.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", SPECIAL_COLORS[f.key], 23, $("detLayer"));
   detRingVisual(f);         /* the sequence starts: the ring surrounds the caster... */
   detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
   detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
@@ -2586,10 +2578,22 @@ function detonateDramatic(f) {
   schedule(DET_VIS_SECS, function(){ detonationImpact(f, foe); });
 }
 function detonationImpact(f, foe) {
+  pendingDetonations = Math.max(0, pendingDetonations - 1);
   if (S.over) return;
   if (!S.defeat) detImpact(f, foe); /* the hit: boom, the snapped chunk, stamp, vocalization, SKY FIRE's burn starts (skipped if another path already started the defeat sequence during the window) */
   resumeOrbsAfterDetonation();  /* at the same instant the orbs resume */
   if (!S.defeat) afterDetonation(f, foe); /* a lethal impact starts the defeat sequence; a survived crit simply fights on */
+  /* THE BELL: if the 7:00 clock ran out while this impact was
+     still pending, the points verdict was held (S.bellPending) —
+     now that the impact has landed and counted, the verdict can
+     be decided. A lethal impact has already started the defeat
+     sequence above, and that KO path decides the match instead:
+     the bell verdict only runs when the match is still live and
+     no further impact is pending. */
+  if (S.bellPending && pendingDetonations <= 0) {
+    S.bellPending = false;
+    if (!S.defeat && !S.over) endMatch();
+  }
 }
 /* THE IMPACT — fired from detonationImpact at the end of the
    fast sequence, the instant the rain strikes: the boom, the
@@ -2600,22 +2604,22 @@ function detonationImpact(f, foe) {
 function detImpact(f, foe) {
   const vc = centerOf(fighterEl(foe));
   if (f.key === "mage") sfx.fireDetonate(); else sfx.detonate(); /* his: the crystalline detonate boom; hers: the roaring fire boom */
-  flashAt(vc.x, vc.y, DRAMATIC_COLORS[f.key], 350, $("detLayer"));
+  flashAt(vc.x, vc.y, SPECIAL_COLORS[f.key], 350, $("detLayer"));
   shakeStage(430, 6);
   if (foe.hp > 0) {
     if (f.key === "mage") {
-      const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, snap: true, el: "Fire" });
+      const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: SPECIAL_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, snap: true, el: "Fire" });
       if (dealt > 0 && foe.hp > 0) {
         /* the sky fire sets the victim burning — the ordinary dot
            system, so it ticks on game time, shows the BURN chip,
            can KO mid-burn, and a white cleanse orb washes it off */
         foe.dot = { kind: SKY_FIRE_BURN.kind, per: SKY_FIRE_BURN.per, turns: SKY_FIRE_BURN.turns };
         foe.dotT = 0;
-        pop(vc.x, vc.y + 44, "BURNING!", DRAMATIC_COLORS[f.key], 17, $("detLayer"));
+        pop(vc.x, vc.y + 44, "BURNING!", SPECIAL_COLORS[f.key], 17, $("detLayer"));
         renderHUD();
       }
     } else {
-      dealDamage(f, foe, DRAMATIC_DAMAGE, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, snap: true, el: "Light" });
+      dealDamage(f, foe, SPECIAL_DAMAGE, { color: SPECIAL_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, snap: true, el: "Light" });
     }
   }
 }
@@ -2623,7 +2627,7 @@ function detImpact(f, foe) {
    One-shot WAAPI elements in #detLayer (the top layer, composited
    as one unit), created through detEl / detAnim; gold PAUSE
    freezes them with the game's other one-shots. All three visuals
-   are created at fuse zero; their WAAPI delays order them ring →
+   are created at the cast; their WAAPI delays order them ring →
    beam → rain inside ~1.45s while the battle runs live beneath. */
 function detEl(cls, x, y) {
   const d = document.createElement("div");
@@ -2659,7 +2663,7 @@ function shakeStage(dur, mag) {
 /* PHASE 1 — THE RING: a circle of see-through fire surrounds the
    CASTER in their hand-fire color — a screen-blended annulus and
    halo the fighter shows THROUGH, with flame tongues licking up
-   around the rim. FAST: it flares at fuse zero and fades inside
+   around the rim. FAST: it flares at the cast and fades inside
    ~0.7s as the beam fires — no 1.5s hold, and the battle runs
    live underneath the whole time. */
 function detRingVisual(f) {
@@ -2725,7 +2729,7 @@ function detRainVisual(f, foe) {
   const N = 16;
   for (let i = 0; i < N; i++) {
     const el = detEl(isFire ? "fireball" : "spike", pos.x, pos.y);
-    if (!isFire) el.style.setProperty("--sc", DRAMATIC_COLORS.sword);
+    if (!isFire) el.style.setProperty("--sc", SPECIAL_COLORS.sword);
     const ex = rnd(-96, 96), ey = rnd(54, 104); /* strikes land across the whole stance, head to ground */
     const sx = ex + rnd(-24, 24), sy = ey - rnd(280, 360);
     const delay = 780 + (i / N) * 340 + rnd(0, 50); /* the rain spans the last stretch of the sequence */
@@ -2758,11 +2762,6 @@ function afterDetonation(f, foe) {
   if (foe.hp <= 0) checkDefeat();
   else if (f.hp <= 0) checkDefeat();
 }
-function clearDramatics() {
-  [S.player, S.bot].forEach(function(f){ if (f) f.dramatic = null; });
-  humStop();
-}
-
 /* ============================ LIVE PLAY — STATUS & BOT ============================
    No turns anywhere: the duel runs continuously for the whole 7:00.
    Burn / poison tick once a second in real time; a stun simply blocks
@@ -2844,7 +2843,7 @@ function botTick() {
   if (S.gtime < S.botRestUntil) return; /* resting between decisions */
   let p = S.botPlan;
   if (!p) {
-    if (bot.meter >= 100 && !bot.dramatic && Math.random() < .65) {
+    if (bot.recharge <= 0 && Math.random() < .65) {
       S.botPlan = p = { mode: "special", fireAt: S.gtime + .8 };
     } else {
       const slot = botPickSlot(bot);
@@ -3078,13 +3077,12 @@ function startMatch() {
   S.player = newFighter(pk, "left");
   S.bot = newFighter(bk, "right");
   S.over = false; S.tallySaved = false;
-  S.defeat = null; S.defeatStaged = false;
+  S.defeat = null; S.defeatStaged = false; S.bellPending = false;
   S.clock = 420; S.events = []; S.botPlan = null; S.botRestUntil = 0;
   resetClips();
   $("nameL").innerHTML = FIGHTERS[pk].name + '<span class="star">*</span>';
   $("nameR").textContent = FIGHTERS[bk].name;
   ["anchorL","anchorR"].forEach(function(id){ $(id).classList.remove("shielded"); });
-  clearDramatics();
   refreshGeoCache(); /* scene/stage geometry cache for the game poll */
   $("toast").classList.remove("show"); toastHideAt = -1;
   resetReadoutForce();
@@ -3111,7 +3109,6 @@ function startMatch() {
 function endMatch() {
   if (S.over) return;
   S.over = true;
-  humStop();
   windStop(); /* the wind bed dies with the battle */
   thunderArmed = false; /* ...and the thunder chain stands down */
   musicStop(); /* the battle music stops at the verdict */
@@ -3213,7 +3210,6 @@ function setPaused(v) {
     if (sv2 && !clipJob && !sv2.classList.contains("hidden")) { const pr = sv2.play(); if (pr && pr.catch) pr.catch(function(){}); }
     if (S.screen === "game" && !S.over) musicPlay(); /* the battle music resumes with play */
   }
-  humSync(); /* countdown hum freezes with PAUSE, resumes with play */
   windSync(); /* the wind bed freezes with PAUSE too, and resumes with play */
 }
 
@@ -3229,9 +3225,9 @@ function setPaused(v) {
    every poll BEFORE the early return (so PAUSE / non-game screens
    advance no game time and resume inherits no jump), and every
    downstream timer (schedule()/events, refills at spend + 4.5s,
-   fizzle gating, DoT ticks, special fuses, stuns, clip
+   fizzle gating, DoT ticks, special recharges, stuns, clip
    beats, bot cadence) reads the same S.gtime values as before.
-   Callees audited for per-frame assumptions: pollClips, tickDramatics,
+   Callees audited for per-frame assumptions: pollClips, tickRecharges,
    tickStatus and botTick are all dt-scaled or S.gtime-compared —
    none needed conversion. The only wake-rate change is 60fps →
    20Hz. */
@@ -3243,11 +3239,11 @@ function loop(ts) {
   if (S.screen !== "game") return;
   musicWatchdog(); /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off) */
   if (S.paused) return;
-  /* Game time NEVER halts for a detonation: the clock, the fuses
-     and every non-orb beat run straight through the orb-stop
-     window — only the orbs themselves pause (their flights and
-     forming are held inside tickDramatics' detonation path, on
-     this same game time) */
+  /* Game time NEVER halts for a detonation: the clock, the
+     recharges and every non-orb beat run straight through the
+     orb-stop window — only the orbs themselves pause (their
+     flights and forming are held by the detonation's orb-stop,
+     on this same game time) */
   S.gtime += dt;
   /* scheduled events (also processed after the match ends, for the verdict) */
   for (let i = S.events.length - 1; i >= 0; i--) {
@@ -3255,13 +3251,14 @@ function loop(ts) {
   }
   if (toastHideAt >= 0 && S.gtime >= toastHideAt) { toastHideAt = -1; $("toast").classList.remove("show"); }
   pollClips();
-  /* while the defeat sequence owns the stage, fuses, status ticks,
-     the clock and the bot all hold — only scheduled beats and clip
-     beats advance, so the knees beat runs its full course */
+  /* while the defeat sequence owns the stage, recharges, status
+     ticks, the clock and the bot all hold — only scheduled beats
+     and clip beats advance, so the knees beat runs its full course */
   if (!S.defeat) {
-    /* special fuses tick in real time while play continues;
-       a detonation resolves BEFORE the 7:00 bell below */
-    tickDramatics(dt);
+    /* special recharges count down in real time while play
+       continues; a pending detonation's impact resolves BEFORE
+       the 7:00 bell verdict below */
+    tickRecharges(dt);
     /* burn / poison ticks and stun countdowns run in real time too */
     tickStatus(dt);
   }
@@ -3274,7 +3271,18 @@ function loop(ts) {
   if (clockStr !== loop.lastClockStr) { loop.lastClockStr = clockStr; cd.textContent = clockStr; }
   const clockLow = S.clock <= 30;
   if (clockLow !== loop.lastClockLow) { loop.lastClockLow = clockLow; cd.classList.toggle("low", clockLow); }
-  if (S.clock <= 0) { S.clock = 0; endMatch(); return; }
+  if (S.clock <= 0) {
+    S.clock = 0;
+    /* THE BELL WAITS FOR A PENDING IMPACT: a special fired just
+       before the bell still completes — its impact lands and
+       counts first, and only then is the verdict decided
+       (detonationImpact releases the held verdict; a lethal
+       impact takes the KO / defeat path instead). No verdict is
+       computed from health while an impact is still inside its
+       sequence window. */
+    if (pendingDetonations > 0) { S.bellPending = true; return; }
+    endMatch(); return;
+  }
   botTick();
 }
 setInterval(function(){ loop(performance.now()); }, 50);
@@ -3293,8 +3301,8 @@ function toggleSound() {
   soundOn = !soundOn;
   try { localStorage.setItem("orbfallDuelSound", soundOn ? "on" : "off"); } catch(e) {}
   refreshSoundBtns();
-  if (soundOn) { sfx.click(); humSync(); windSync(); thunderSync(); if (S.screen === "game" && !S.paused && !S.over) musicPlay(); }
-  else { humStop(); windStop(); musicPause(); }
+  if (soundOn) { sfx.click(); windSync(); thunderSync(); if (S.screen === "game" && !S.paused && !S.over) musicPlay(); }
+  else { windStop(); musicPause(); }
 }
 $("pickSword").addEventListener("click", function(){ S.picked = "sword"; $("pickSword").classList.add("sel"); $("pickMage").classList.remove("sel"); refreshStartBtn(); sfx.click(); });
 $("pickMage").addEventListener("click", function(){ S.picked = "mage"; $("pickMage").classList.add("sel"); $("pickSword").classList.remove("sel"); refreshStartBtn(); sfx.click(); });
@@ -3310,7 +3318,7 @@ $("soundBtn2").addEventListener("click", toggleSound);
 $("pauseBtn").addEventListener("click", function(){ if (S.screen === "game" && !S.over) setPaused(!S.paused); });
 $("specialBtn").addEventListener("click", function(){
   if (S.paused || S.over) return;
-  if (S.player.meter < 100 || S.player.dramatic) return;
+  if (S.player.recharge > 0) return;
   fireSpecial(S.player);
 });
 $("rematchBtn").addEventListener("click", function(){ sfx.click(); startMatch(); });
