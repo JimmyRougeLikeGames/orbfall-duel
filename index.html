@@ -2152,16 +2152,18 @@ function armStormStrikes(t) {
   for (let i = 0; i < STORM_STRIKES.length; i++) { if (STORM_STRIKES[i] > t) { stormNextIdx = i; break; } }
 }
 function pollLightning() {
-  const el = ambEl;
-  if (S.screen !== "game" || S.over || S.paused || !el || el.paused) return;
-  const t = el.currentTime;
-  if (stormNextIdx < 0 || t < stormLastT - 1) armStormStrikes(t); /* first poll of a match, or the loop wrapped back near 0 */
-  stormLastT = t;
-  if (stormNextIdx < STORM_STRIKES.length && t >= STORM_STRIKES[stormNextIdx]) {
-    const idx = stormNextIdx;
-    stormNextIdx++;
-    fireLightningFlash(idx);
-  }
+  try {
+    const el = ambEl;
+    if (S.screen !== "game" || S.over || S.paused || !el || el.paused) return;
+    const t = el.currentTime;
+    if (stormNextIdx < 0 || t < stormLastT - 1) armStormStrikes(t); /* first poll of a match, or the loop wrapped back near 0 */
+    stormLastT = t;
+    if (stormNextIdx < STORM_STRIKES.length && t >= STORM_STRIKES[stormNextIdx]) {
+      const idx = stormNextIdx;
+      stormNextIdx++;
+      fireLightningFlash(idx);
+    }
+  } catch(e) {} /* housekeeping: a media/DOM failure here fails silently, never out of the main loop */
 }
 function fireLightningFlash(idx) {
   const lx = (idx != null && STORM_STRIKE_X[idx] != null) ? STORM_STRIKE_X[idx] : 50;
@@ -2399,19 +2401,25 @@ function musicDuck() {
    whenever no duck is active, so a missed duck restore can never
    strand the music at .12. */
 function musicWatchdog() {
-  if (typeof S === "undefined") return;
-  if (S.screen !== "game" || S.over || S.paused || !soundOn) return;
-  const el = getMusicEl(); if (!el) return;
-  if (!musicDuckActive && el.volume !== MUSIC_GAIN) el.volume = MUSIC_GAIN;
-  if (!el.getAttribute("src")) musicSyncSrc();
-  if (el.paused) musicPlay();
-  /* the storm ambience gets the same protection under the same
-     permitted-stop conditions, so an iOS interruption cannot
-     strand it silent mid-match either */
-  const ae = getAmbEl(); if (!ae) return;
-  if (ae.volume !== AMBIENCE_GAIN) ae.volume = AMBIENCE_GAIN;
-  if (!ae.getAttribute("src")) ambSyncSrc();
-  if (ae.paused) ambPlay();
+  try {
+    if (typeof S === "undefined") return;
+    if (S.screen !== "game" || S.over || S.paused || !soundOn) return;
+    const el = getMusicEl(); if (!el) return;
+    if (!musicDuckActive && el.volume !== MUSIC_GAIN) el.volume = MUSIC_GAIN;
+    if (!el.getAttribute("src")) musicSyncSrc();
+    /* never attempt play() on an element in an error state or with
+       no src — repeated play attempts against a failed/stranded
+       element are the suspected iOS throw; healthy elements resume
+       exactly as before */
+    if (el.paused && !el.error && el.getAttribute("src")) musicPlay();
+    /* the storm ambience gets the same protection under the same
+       permitted-stop conditions, so an iOS interruption cannot
+       strand it silent mid-match either */
+    const ae = getAmbEl(); if (!ae) return;
+    if (ae.volume !== AMBIENCE_GAIN) ae.volume = AMBIENCE_GAIN;
+    if (!ae.getAttribute("src")) ambSyncSrc();
+    if (ae.paused && !ae.error && ae.getAttribute("src")) ambPlay();
+  } catch(e) {} /* housekeeping: media operations fail silently, never out of the main loop */
 }
 
 /* ============================ STATE ============================ */
@@ -7283,8 +7291,8 @@ function loop(ts) {
   S.lastTs = ts;
   if (dt > .06) dt = .06;
   if (S.screen !== "game") return;
-  musicWatchdog(); /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off) */
-  pollLightning(); /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing) */
+  try { musicWatchdog(); } catch(e) {} /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off). Guarded: a housekeeping failure must never starve game time, the clock, or orb forming. */
+  try { pollLightning(); } catch(e) {} /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing). Guarded independently: one failing never skips the other. */
   if (S.paused) return;
   /* THE ELECTRIC BERSERKER'S FREEZE — the one split in the game's
      time: while the freeze runs, S.gtime does NOT advance, so
