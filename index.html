@@ -294,14 +294,18 @@
 
   /* ---------- FX LAYER ---------- */
   #fxLayer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
-  /* DETONATION LAYER — the special detonation shows live on their
-     OWN layer, above every other in-play layer (the clip film, the
-     fx layer) and below only the PAUSE veil and the end/start
-     overlays. translateZ(0) forces the layer to composite as one
-     unit, so a playing <video> underneath can never paint over the
-     show on the phone's compositor — the failure Jimmy reported
-     (2026-12-14): the detonation ran, but no effect was ever seen
-     on the victim. See clearStageForDetonation(). */
+  /* DETONATION LAYER — the special's fast visual sequence (the
+     ring around the caster, the beam up, the rain on the victim)
+     lives on its OWN layer, above every other in-play layer (the
+     clip film, the fx layer) and below only the PAUSE veil and
+     the end/start overlays. translateZ(0) forces the layer to
+     composite as one unit, so a playing <video> underneath can
+     never paint over the sequence on the phone's compositor —
+     the failure Jimmy reported (2026-12-14): the detonation ran,
+     but no effect was ever seen on the victim. The sequence is
+     ~1.4s of one-shot visuals; while it plays, only the ORBS are
+     stopped (flights/forming held in the game code) — the scene,
+     the clock and the fuses stay live throughout. */
   #detLayer { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
     transform: translateZ(0); will-change: transform; }
   .proj { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; will-change: transform; }
@@ -326,16 +330,18 @@
      it). One-shot WAAPI, self-removing. */
   .handflare { position: absolute; border-radius: 50%; pointer-events: none;
     transform: translate(-50%,-50%); will-change: transform, opacity; opacity: 0; }
-  /* DETONATION SEQUENCE EFFECTS — Jimmy's design (2026-12-14):
-     at fuse zero the battle freezes and, in #detLayer, (1) a ring
-     of SEE-THROUGH fire surrounds the CASTER in the color of the
-     fire in their hands (BlackJack blue, Sayj orange) for 1.5s,
-     (2) a straight beam of glowing light shoots UP from the caster
-     (~0.65s), (3) the caster's own power RAINS on the victim for
-     1.5s — spikes for SKY SPIKES, fire for SKY FIRE — and the rain
-     is the hit. One-shot WAAPI elements created by the detRing /
-     detBeam / detRain visuals, self-removing. The per-caster
-     palette rides in as --fc (main), --fcsoft and --fcglow. */
+  /* DETONATION SEQUENCE EFFECTS — Jimmy's final ruling
+     (2026-12-14): at fuse zero the orbs stop, and in
+     #detLayer a FAST sequence plays — (1) a
+     ring of SEE-THROUGH fire surrounds the CASTER in the color
+     of the fire in their hands (BlackJack blue #6ec1ff, Sayj
+     orange #ff8a3a), (2) a beam of light shoots UP from the
+     caster, (3) the caster's power RAINS on the victim — spikes
+     for SKY SPIKES, fire for SKY FIRE. The whole sequence runs
+     ~1.2–1.5s; only the orbs stop while it plays. One-shot WAAPI elements
+     created by the detRingVisual / detBeamVisual / detRainVisual
+     visuals, self-removing. The per-caster palette rides in as
+     --fc (main), --fcsoft and --fcglow. */
   .detfx { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
   .spike { width: 11px; height: 62px; margin: -31px 0 0 -5.5px;
     background: linear-gradient(180deg, #ffffff 0%, #cfeeff 34%, var(--sc, #8fd0ff) 78%, transparent 100%);
@@ -372,7 +378,6 @@
   .beamflare { width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, var(--fc, #8fd0ff) 42%, transparent 72%);
     mix-blend-mode: screen; }
-
   /* ---------- LIFE STRIPS — one slim strip per fighter, side
      by side at the top of the film band, each directly above its
      own fighter (player left, bot right): line 1 = fighter name
@@ -671,7 +676,7 @@
     <div class="tally" id="tallyLine">WINS <b>0</b> · LOSSES <b>0</b> · DRAWS <b>0</b></div>
     <button id="soundBtn" type="button">SOUND: ON</button>
     <div class="musicCredit">'Goliath' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au</div>
-    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be grabbed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Swipe one of your orbs toward your rival to launch it — press it, drag it toward the other fighter and let it fly; a plain tap won't fire it, and a short or wrong-way drag settles back into place. A launched orb floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. Fill your special meter and unleash it: the spell is cast and a 1:00 countdown starts in the life strip above the caster — yours shows in your strip, the rival's in its strip — and when it hits zero the whole battle freezes: a ring of see-through fire surrounds the caster in the color of the fire in their hands — blue for BlackJack, orange for Sayj — every orb hangs mid-flight while a beam of light shoots up into the sky, and then the caster's power rains down on the rival. The hit itself lands the instant the countdown reaches zero: BlackJack's SKY SPIKES strike for one critical hit of 45, the heaviest single hit in the game, while spikes of light rain down. Sayj's SKY FIRE hits for 33 at zero, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off, while fire rains down. Then the battle resumes. Nothing sits in the arena while the countdown ticks. First to zero health loses, or most health wins when the 7:00 clock runs out — and when the battle ends, the narrator announces the winner by name.</div>
+    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be grabbed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Swipe one of your orbs toward your rival to launch it — press it, drag it toward the other fighter and let it fly; a plain tap won't fire it, and a short or wrong-way drag settles back into place. A launched orb floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. Fill your special meter and unleash it: the spell is cast and a 1:00 countdown starts in the life strip above the caster — yours shows in your strip, the rival's in its strip — and when it hits zero the special fires and every orb stops where it hangs: a ring of see-through fire surrounds the caster in the color of the fire in their hands — blue for BlackJack, orange for Sayj — a beam of light shoots up into the sky, and the caster's power rains down on the rival, all in about a second and a half, while the match clock and the other countdown keep running. The instant the rain strikes, the hit lands — one whole chunk off the rival's health bar in a single step — and the orbs fly on. BlackJack's SKY SPIKES strike for one critical hit of 45, the heaviest single hit in the game, while spikes of light rain down. Sayj's SKY FIRE hits for 33 as the fire strikes, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off, while fire rains down. Nothing sits in the arena while the countdown ticks. First to zero health loses, or most health wins when the 7:00 clock runs out — and when the battle ends, the narrator announces the winner by name.</div>
   </div>
 
   <!-- ======================= END ======================= -->
@@ -1383,19 +1388,6 @@ const CLIP_TIMING = {
 function clipTiming(name, key) { return CLIP_TIMING[name + (key === "sword" ? "Sword" : "Mage")]; }
 let clipJob = null;
 const clipQueue = [];
-/* game time until which the clip player stays DARK: while a special
-   detonation show owns the stage, no cast / knockback film may start
-   over it (see clearStageForDetonation). Queued jobs keep their
-   callbacks and simply start late — every job's beats are relative
-   to its own start, so a delayed start corrupts nothing. */
-let clipHoldUntil = 0;
-/* game time until which a special's detonation show owns the match:
-   orb strikes resolve around it, never through it — see gateStrike */
-let detShowUntil = 0;
-/* WAAPI animations held by the detonation freeze (see
-   freezeWorldForDetonation): everything running in the world
-   except the detonation sequence's own #detLayer show */
-let detFrozenAnims = [];
 let clipAudioBlocked = false;
 /* ONE FILM AT A TIME (the Champions rule): while a cast / knockback
    clip plays, the scene film is HELD paused. On Jimmy's iPhone the
@@ -1426,7 +1418,6 @@ function playClip(src, timing, cbs, opts) {
 }
 function pumpClips() {
   if (clipJob || !clipQueue.length) return;
-  if (S.gtime < clipHoldUntil) return; /* a detonation show owns the stage — films wait */
   clipJob = clipQueue.shift();
   clipJob.startedAt = performance.now();
   clipJob.startGtime = S.gtime; /* the job's beats run on game time from here */
@@ -1488,10 +1479,7 @@ function endClipJob() {
   pumpClips();
 }
 function pollClips() {
-  if (!clipJob) { /* a detonation hold may just have expired — restart the queue */
-    if (clipQueue.length && S.gtime >= clipHoldUntil) pumpClips();
-    return;
-  }
+  if (!clipJob) return;
   const v = $("vidClip");
   /* Gameplay beats run on GAME TIME (S.gtime elapsed since the job
      started), NOT on the clip's video clock. On some phones a clip can
@@ -1530,7 +1518,8 @@ function pollClips() {
   }
 }
 function resetClips() {
-  clipQueue.length = 0; clipJob = null; clipFrozen = false; clipHoldUntil = 0; detShowUntil = 0; S.detSeq = null; detFrozenAnims = [];
+  clipQueue.length = 0; clipJob = null; clipFrozen = false;
+  orbStopUntil = -1; orbFrozenAnims = []; /* no orb-stop survives a reset */
   const v = $("vidClip");
   v.classList.remove("on"); v.pause();
   v.removeAttribute("src"); v.load();
@@ -1547,8 +1536,7 @@ const S = {
   paused:false, over:false, tallySaved:false,
   clock:420, gtime:0, lastTs:0,
   events:[], botPlan:null, botRestUntil:0,
-  defeat:null, defeatStaged:false, /* the depletion sequence: knees beat + winner call, staged before endMatch */
-  detSeq:null /* the running detonation sequence (ring → beam → rain) while the world is frozen for it */
+  defeat:null, defeatStaged:false /* the depletion sequence: knees beat + winner call, staged before endMatch */
 };
 let record = { w:0, l:0, d:0 };
 try { const r = JSON.parse(localStorage.getItem("orbfallDuelRecord") || "null"); if (r) record = r; } catch(e) {}
@@ -1559,7 +1547,7 @@ function rnd(a, b){ return a + Math.random() * (b - a); }
 function rndi(a, b){ return Math.floor(rnd(a, b + 1)); }
 function fighterEl(f){ return $(f.side === "left" ? "anchorL" : "anchorR"); }
 function foeOf(f){ return f === S.player ? S.bot : S.player; }
-function schedule(delay, fn){ S.events.push({ at: S.gtime + delay, fn: fn }); }
+function schedule(delay, fn, orbBound){ S.events.push({ at: S.gtime + delay, fn: fn, orbBound: !!orbBound }); }
 function centerOf(el){ const r = el.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2, r: r }; }
 function fx(){ return $("fxLayer"); }
 
@@ -1786,7 +1774,7 @@ function fizzleIn(f, idx, formTime) {
         ], { duration: 380, easing: "ease-out" });
       } catch(e) {}
     }
-  });
+  }, true); /* orb-bound: a detonation's orb-stop shifts this beat (see stopOrbsForDetonation) */
 }
 /* match start: both rows deal 3 random orbs, face-up — each one
    fizzles in before it can be pressed */
@@ -1811,7 +1799,7 @@ function scheduleRefill(f, idx) {
     f.slots[idx] = randomOrb();
     sfx.spawn();
     fizzleIn(f, idx);
-  });
+  }, true); /* orb-bound: a detonation's orb-stop shifts the spawn */
 }
 /* ---------- HAND ANCHORS — re-measured on the RE-SHOT living-scene
    film (the locked-off wide two-hand conjure take, denoised encode;
@@ -1858,7 +1846,22 @@ function renderHUD() {
     const fill = $("hp" + sfx);
     /* scaleX, not width: the fill composites on the GPU instead of
        repainting its gradient on every damage event */
-    fill.style.transform = "scaleX(" + (hp / f.maxhp) + ")";
+    if (f.snapHp) {
+      /* THE CHUNK CUT (Jimmy's order): a special's damage comes off
+         in ONE instant step — the fill's .45s tween is switched off
+         for this render and the new scale is committed with a
+         forced reflow before the tween is restored, so the bar
+         shows the full amount gone in the same frame the hit lands
+         (the HP number is plain text and steps with it) — no
+         easing, no draining, no intermediate values */
+      f.snapHp = false;
+      fill.style.transition = "none";
+      fill.style.transform = "scaleX(" + (hp / f.maxhp) + ")";
+      void fill.offsetWidth; /* commit the cut now, tween-free */
+      fill.style.transition = "";
+    } else {
+      fill.style.transform = "scaleX(" + (hp / f.maxhp) + ")";
+    }
     fill.classList.toggle("low", hp <= 30);
     $("hpNum" + sfx).textContent = hp + " HP";
     const mf = $("meter" + sfx);
@@ -1996,7 +1999,8 @@ window.addEventListener("pointerup", dragOrbEnd);
 window.addEventListener("pointercancel", dragOrbEnd);
 function useOrb(f, idx) {
   const orb = f.slots[idx];
-  if (!orb || f.using || S.over || S.defeat || S.detSeq) return; /* no new casts while the defeat sequence plays — or while a detonation sequence has the world frozen */
+  if (!orb || f.using || S.over || S.defeat) return; /* no new casts while the defeat sequence plays */
+  if (S.gtime < orbStopUntil) return; /* ORB STOP: no new launches from either side while a detonation sequence runs to its impact */
   if (!orbReady(f, idx)) return; /* a forming orb cannot be used — either side */
   f.using = true;
   f.slots[idx] = null;
@@ -2044,7 +2048,7 @@ function useOrb(f, idx) {
       f.using = false;
       if (S.over) { finishAction(f); return; }
       fireOrb(f, orb, palm); /* flies off — launch whoosh + the existing pipeline */
-    });
+    }, true); /* orb-bound: a detonation's orb-stop shifts the launch beat */
   };
 }
 
@@ -2108,6 +2112,10 @@ function dealDamage(att, def, amount, opts) {
   flashAt(c.x, c.y, opts.color || "#ff6a2a", 150);
   shakeFighter(def, amount >= 14);
   sfx.impact(opts.el); /* the hit speaks the orb's element family */
+  /* opts.snap: the hit must read as ONE CHUNK off the health bar
+     (the special detonation passes it) — renderHUD commits the
+     victim's new bar with its tween off, in a single step */
+  if (opts.snap) def.snapHp = true;
   renderHUD();
   return amount;
 }
@@ -2190,7 +2198,7 @@ function dustBurst(x, y, scale) {
    screech. What a survived special crit leaves now is the impact
    itself — the damage, the stamp, the impact burst and the hit
    vocalizations that dealDamage already fires — and the fight
-   simply continues after the detonation sequence. NO substitute
+   simply continues after the detonation hit. NO substitute
    treatment replaces it: a genuinely filmed fall for both
    fighters is a separate item on the 2026-12-17 re-film list.
    The below-half buckle and the knees hold are NOT this
@@ -2203,36 +2211,11 @@ function dustBurst(x, y, scale) {
    hand (where the press-to-use flow floated it), streaks across the world
    and strikes the rival; self orbs burst on their holder instead.
    Targeting is automatic by kind. */
-/* ============================ SPECIALS OVERRIDE ORB STRIKES ============================
-   Jimmy's priority ruling: while a special is detonating — from
-   fuse zero through the end of its show — orb strikes wait. The
-   show itself already cannot be covered: it plays in #detLayer
-   above every in-play layer, and the clip player holds dark for
-   its whole length (clipHoldUntil), so orb films queue behind it
-   like any other film. What this gate adds is the RESOLUTION
-   order: a strike that would land during the show — or in the
-   very tick a fuse reaches zero — is held until the show ends,
-   so the special's hit always lands first; and a strike still
-   pending when that window ends the match is DISCARDED outright:
-   it never lands, deals no damage and plays no film on a finished
-   match. Strikes outside a detonation window resolve exactly as
-   they always have, and nothing here can delay or preempt a
-   detonation — the gate only ever holds the strike. */
-function detonationOwnsStage() {
-  if (S.detSeq) return true; /* a detonation sequence is running — the world is frozen for it */
-  if (S.gtime < detShowUntil) return true; /* a detonation show is running */
-  /* a fuse within a frame of zero detonates in this tick's
-     tickDramatics, which runs before the bell and before any
-     strike resolved later in the tick — the special wins the tick */
-  const p = S.player, b = S.bot;
-  return !!((p && p.dramatic && p.dramatic.remaining <= .08) ||
-            (b && b.dramatic && b.dramatic.remaining <= .08));
-}
-function gateStrike(fn, held) {
-  if (detonationOwnsStage()) { schedule(.09, function(){ gateStrike(fn, true); }); return; }
-  if (held && (S.over || S.defeat)) return; /* the window ended the match — the strike is overridden, never lands */
-  fn();
-}
+/* Orb strikes ride the ORB STOP like every orb motion: a flight
+   launched before a detonation is frozen mid-air by the stop
+   (its WAAPI flight is paused, see stopOrbsForDetonation) and
+   completes the instant the special's impact resumes the orbs —
+   it is never cancelled and never lands early, mid-sequence. */
 function launchProjectile(f, from, foe, orb, onHit) {
   const to = centerOf(fighterEl(foe));
   const p = document.createElement("div");
@@ -2263,16 +2246,11 @@ function fireOrb(f, orb, from) {
     schedule(.32, function() {
       if (S.over) { finishAction(f); return; }
       resolveOrb(f, foe, orb, function(){ finishAction(f); });
-    });
+    }, true); /* orb-bound: a detonation's orb-stop shifts the resolution */
   } else {
     launchProjectile(f, from, foe, orb, function() {
       if (S.over) { finishAction(f); return; }
-      /* SPECIALS OVERRIDE ORB STRIKES: a strike landing in a
-         detonation window waits out the show (and is discarded if
-         the special ended the match) — see gateStrike */
-      gateStrike(function() {
-        resolveOrb(f, foe, orb, function(){ finishAction(f); });
-      });
+      resolveOrb(f, foe, orb, function(){ finishAction(f); });
     });
   }
 }
@@ -2307,19 +2285,20 @@ function resolveOrb(f, foe, orb, done) {
         const hitDmg = Math.round(rndi(orb.b, orb.x) * buffMult);
         (function(n, hd){
           schedule(n * .17, function(){
-            gateStrike(function(){
-              if (foe.hp > 0) dealDamage(f, foe, hd, { color: orbAccent(orb), label: n === 0 ? orb.name.toUpperCase() : "", el: orb.el });
-              /* the fall is checked the moment a hit lands — never
-                 deferred to this orb's complete() below: in the gap
-                 the 7:00 bell could otherwise decide a match whose
-                 loser already stands at zero, and the defeat
-                 sequence (knees, hold, winner call) would never play */
-              if (S.player.hp <= 0 || S.bot.hp <= 0) checkDefeat(null);
-            });
-          });
+            if (foe.hp > 0) dealDamage(f, foe, hd, { color: orbAccent(orb), label: n === 0 ? orb.name.toUpperCase() : "", el: orb.el });
+            /* the fall is checked the moment a hit lands — never
+               deferred to this orb's complete() below: in the gap
+               the 7:00 bell could otherwise decide a match whose
+               loser already stands at zero, and the defeat
+               sequence (knees, hold, winner call) would never play.
+               (A detonation's orb-stop shifts these beats by its
+               window like every orb beat — the check still rides
+               the hit itself.) */
+            if (S.player.hp <= 0 || S.bot.hp <= 0) checkDefeat(null);
+          }, true); /* orb-bound: a detonation's orb-stop shifts the strike */
         })(i, hitDmg);
       }
-      schedule(orb.a * .17 + .15, complete);
+      schedule(orb.a * .17 + .15, complete, true); /* orb-bound, same shift */
       renderHUD();
       return;
     }
@@ -2456,16 +2435,14 @@ function finishAction(f) {
    life strip (special name + seconds) while the battle continues —
    NOTHING is spawned in the arena: no sphere, no field element, for
    either side. Both fuses may tick at once, each shown in its own
-   strip. At zero the detonation hit lands automatically in that
-   same tick and the detonation sequence plays around it (see
-   THE DETONATION SEQUENCE below): the battle freezes, a ring of
-   see-through fire surrounds the caster, a beam of light shoots
-   up, and the caster's power rains on the victim as spectacle.
+   strip. At zero the special fires: the orbs stop, a fast ring /
+   beam / rain sequence plays (~1.2–1.5s), and the hit lands as
+   one chunk off the victim's bar the instant the rain strikes —
+   then the orbs resume (see THE DETONATION below).
    The two specials land differently (Jimmy's definitions):
-     SWORDSMAN — SKY SPIKES: spikes of light rain down onto the
-       rival — ONE critical hit of 45, the heaviest single hit
-       in the game.
-     BATTLE MAGE — SKY FIRE: fire rains from the sky — a critical hit of
+     SWORDSMAN — SKY SPIKES: spikes of light strike the rival —
+       ONE critical hit of 45, the heaviest single hit in the game.
+     BATTLE MAGE — SKY FIRE: fire strikes the rival — a critical hit of
        33 on impact, and the victim BURNS for 3 a second over 4 seconds
        (12 more; 45 total), through the ordinary dot system, so a white
        cleanse orb washes it off and a burn tick can finish a KO.
@@ -2478,7 +2455,7 @@ const SKY_FIRE_IMPACT = 33;      /* SKY FIRE — impact hit... */
 const SKY_FIRE_BURN = { kind: "burn", per: 3, turns: 4 }; /* ...plus 3×4 burn = 45 total */
 const DRAMATIC_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a" };
 function fireSpecial(f) {
-  if (f.dramatic || f.meter < 100 || S.over || S.defeat || S.detSeq) return;
+  if (f.dramatic || f.meter < 100 || S.over || S.defeat) return;
   f.meter = 0;
   renderHUD();
   sfx.cast(f); /* the grand casting swell, pitched per fighter */
@@ -2513,141 +2490,113 @@ function tickDramatics(dt) {
     if (d.remaining <= 0) detonateDramatic(f);
   });
 }
-/* THE DETONATION SEQUENCE (Jimmy's design, 2026-12-14 — replaces
-   the spike-vortex and firestorm shows outright): at fuse zero the
-   battle FREEZES and a four-phase sequence plays in #detLayer,
-   the dedicated top layer nothing can cover, in the same shape
-   for both specials and both sides — only the color and the rain
-   differ:
-     PHASE 1 — THE RING (1.5s): a circle of SEE-THROUGH fire
-       surrounds the CASTER, in the color of the fire in their
-       hands — BlackJack's BLUE, Sayj's ORANGE. For the whole
-       sequence the world is frozen: orb flights hang mid-air,
-       orb actions halt, the bot halts, the other side's fuse (if
-       ticking) pauses, the clock holds — game time itself stops
-       (see the loop), while the gold PAUSE button still works on
-       top of the freeze.
-     PHASE 2 — THE BEAM (~0.6s): a straight beam of glowing light
-       in the caster's color shoots UP INTO THE AIR from them.
-     PHASE 3 — THE RAIN (1.5s): the caster's own power rains down
-       from the sky onto the VICTIM — spikes for SKY SPIKES, fire
-       for SKY FIRE. The rain is SPECTACLE only: the hit already
-       landed automatically at fuse zero (SKY SPIKES 45; SKY FIRE
-       33 plus its burn schedule, applied at zero; shield
-       pass-through and veil blunting unchanged), and the damage
-       stamp showed on the victim at zero.
-     PHASE 4 — RESUME: the world unfreezes — frozen orb flights
-       finish their flight; a surviving victim simply fights on
-       (no fall staging follows a crit anymore — the slide was cut
-       whole, see the removal note), the defeat sequence follows
-       if the hit was lethal, and the caster's meter stands reset
-       at 0.
-   The sequence runs on REAL time from the main loop
-   (advanceDetSeq) while game time is held; gold PAUSE freezes
-   the sequence too — the loop only advances it unpaused, and
-   PAUSE's WAAPI snapshot stills its visuals. No cast film plays
-   at cast time anymore (removed by Jimmy's order — see
-   fireSpecial). Specials-override gating stays in force around
-   the sequence (gateStrike / detonationOwnsStage). The stage is
-   still CLEARED at fuse zero: any film playing is cut on the
-   spot (its pending impact beat fired first, so no gameplay is
-   swallowed) and the clip player holds dark until the sequence
-   ends, so no film can cover the show. */
-const DET_RING_SECS = 1.5;   /* phase 1: the ring, world frozen */
-const DET_BEAM_END = 2.1;    /* phase 2: the beam, 1.5 → 2.1 */
-const DET_SEQ_SECS = 3.6;    /* phase 3 ends and the battle resumes at 3.6 */
+/* THE DETONATION (Jimmy's final ruling, 2026-12-14 evening —
+   "No — the orbs stop from the cast of the special to the end of
+   the special's impact", with the ring, the beam up, and the
+   special raining down kept): at fuse zero the special FIRES and,
+   for one short tight window (~1.2–1.5s — NOT the old 3.6s):
+     - ALL ORBS STOP (see stopOrbsForDetonation): in-flight orbs
+       freeze mid-air, no new launches by player or bot, orb
+       forming pauses. ONLY the orbs stop — game time and the
+       match clock keep running, the other side's fuse keeps
+       counting down, the scene stays live, and gold PAUSE still
+       works on top. No whole-stage WAAPI snapshot, no stage cut
+       or hold-dark: this is not the old full-battle freeze.
+     - The sequence plays fast in #detLayer, the dedicated top
+       layer nothing can cover, in the same shape for both
+       specials and both sides — only the color and the rain
+       differ: (1) the fire ring surrounds the CASTER in the color
+       of the fire in their hands — BlackJack blue #6ec1ff, Sayj
+       orange #ff8a3a; (2) the beam of light shoots UP from the
+       caster; (3) the caster's power RAINS DOWN on the victim —
+       light spikes / fireballs.
+     - THE IMPACT is the end of the sequence: the damage lands
+       the instant the rain strikes (see detonationImpact) — one
+       chunk cut in a single step (SKY SPIKES 45 through shields;
+       SKY FIRE 33 plus burn 3/s × 4s starting then), the bar and
+       HP number snapping with no tween (dealDamage's snap), the
+       stamp and hit vocalization firing at the impact. At that
+       same instant the orbs RESUME: frozen flights complete,
+       launching and forming continue. A lethal impact runs the
+       full defeat sequence (knees beat → winner call → verdict).
+   The caster's meter reset is unchanged: fireSpecial zeroed it,
+   gainMeter stayed locked while the fuse ticked, and the impact's
+   dealDamage passes noMeter, so the hit pays the caster NOTHING
+   back — the meter refills from scratch through ordinary play. */
 const DET_PALETTES = {
   sword: { main: "#6ec1ff", soft: "rgba(110,193,255,.32)", glow: "rgba(110,193,255,.45)" },
   mage:  { main: "#ff8a3a", soft: "rgba(255,138,58,.32)", glow: "rgba(255,110,40,.45)" }
 };
-function clearStageForDetonation() {
-  if (S.over || S.defeat) return;
-  clipHoldUntil = Math.max(clipHoldUntil, S.gtime + .15); /* game time is frozen for the sequence, so this short hold keeps films dark until just after the resume */
-  if (!clipJob) return;
-  if (!clipJob.impacted) {
-    clipJob.impacted = true;
-    if (clipJob.cbs.onImpact) clipJob.cbs.onImpact();
-  }
-  endClipJob(); /* fires the cut film's onEnd; the frozen loop starts nothing new over the show */
-}
-/* THE FREEZE: every WAAPI animation running in the world — orb
-   flights, float-to-hand ghosts, pops, flashes, dust — is paused
-   where it hangs, and both films stop; the sequence's own
-   #detLayer visuals are created after the snapshot (and excluded
-   by layer) so the show itself keeps moving. Game time stopping
-   (the loop) freezes everything game-driven with it: scheduled
-   beats, refills, stuns, DoT ticks, the other fuse, the bot and
-   the 7:00 clock. */
-function freezeWorldForDetonation() {
-  detFrozenAnims = [];
+const DET_VIS_SECS = 1.45;   /* the fast sequence's full length: fuse zero → the rain's impact, and the orb-stop window */
+/* ORB STOP state: game time until which the orbs are stopped, and
+   the orb animations the stop is holding mid-flight / mid-fizzle */
+let orbStopUntil = -1;
+let orbFrozenAnims = [];
+function stopOrbsForDetonation() {
+  orbStopUntil = Math.max(orbStopUntil, S.gtime + DET_VIS_SECS);
+  /* forming pauses: every still-forming slot's ready deadline
+     pushes out by the window... */
+  [S.player, S.bot].forEach(function(f){
+    if (!f || !f.formAt) return;
+    for (let i = 0; i < 3; i++) if (f.formAt[i] > S.gtime) f.formAt[i] += DET_VIS_SECS;
+  });
+  /* ...and every pending orb-bound scheduled beat (refill spawns,
+     fizzle pops, launch beats, self-orb resolutions, multi-hit
+     strikes) shifts by the window, so orb business resumes right
+     where it left off when the impact lands */
+  S.events.forEach(function(ev){ if (ev.orbBound && ev.at > S.gtime) ev.at += DET_VIS_SECS; });
+  /* flights freeze mid-air: pause ONLY the orbs' own animations —
+     projectile flights, float-to-hand ghosts, forming fizzle-ins.
+     The scene film, the clock, the fuses and every other layer
+     stay live: this is not the old whole-stage freeze. */
   try {
     document.getAnimations().forEach(function(a){
       if (a.playState !== "running") return;
       const t = a.effect && a.effect.target;
-      if (t && t.closest && t.closest("#detLayer")) return; /* the show itself keeps moving */
-      detFrozenAnims.push(a);
+      if (!t || !t.classList) return;
+      if (!(t.classList.contains("proj") || (t.classList.contains("roworb") && t.classList.contains("forming")))) return;
+      if (orbFrozenAnims.indexOf(a) >= 0) return;
+      orbFrozenAnims.push(a);
       try { a.pause(); } catch(e) {}
     });
   } catch(e) {}
-  const sv = $("sceneVid"); if (sv) sv.pause();
-  $("vidClip").pause();
 }
-function unfreezeWorldForDetonation() {
-  const held = detFrozenAnims; detFrozenAnims = [];
-  held.forEach(function(a){ try { a.play(); } catch(e) {} }); /* frozen orb flights finish their flight */
-  if (S.paused) return; /* gold PAUSE still owns the films — its own resume restarts them */
-  if (clipJob && !clipFrozen) tryPlayClip();
-  const sv = $("sceneVid");
-  if (sv && !clipJob && !filmFailed && !sv.classList.contains("hidden")) { const p = sv.play(); if (p && p.catch) p.catch(function(){}); }
+function resumeOrbsAfterDetonation() {
+  if (S.gtime < orbStopUntil - .001) return; /* a second detonation extended the stop — its impact resumes the orbs */
+  orbStopUntil = -1;
+  const held = orbFrozenAnims; orbFrozenAnims = [];
+  held.forEach(function(a){ try { a.play(); } catch(e) {} }); /* frozen flights complete their flight */
 }
 function detonateDramatic(f) {
   const d = f.dramatic;
   if (!d) return;
-  if (S.detSeq) return; /* another sequence owns the stage: this fuse stays at zero, held, and fires the moment the stage frees — tickDramatics re-calls every tick */
+  if (S.over || S.defeat) return; /* a finished match — or one already in its defeat sequence — has no detonation left to fire */
   f.dramatic = null;
   const foe = foeOf(f);
   humSync(); renderHUD();
-  clearStageForDetonation();
-  freezeWorldForDetonation();
-  S.detSeq = { caster: f, foe: foe, t: 0, phase: 1, impacted: true };
   const cc = centerOf(fighterEl(f));
   pop(cc.x, cc.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", DRAMATIC_COLORS[f.key], 23, $("detLayer"));
-  detRingVisual(f);
-  /* THE HIT IS AUTOMATIC AT ZERO (Jimmy's order): in this same
-     tick the fuse crossed zero, the detonation hit executes —
-     boom, flash, stamp and damage on the victim, SKY FIRE's burn
-     applied — while the ring/beam/rain sequence plays out as the
-     spectacle around the already-landed hit. The defeat chain
-     still waits for the resume in endDetSequence /
-     afterDetonation, so a lethal hit latches the fall but never
-     cuts the show. */
-  detImpact(f, foe);
-  /* THE RESET (Jimmy: "then it resets"): the caster's meter is 0
-     here — fireSpecial zeroed it and gainMeter stayed locked while
-     the fuse ticked — and the hit's dealDamage calls pass
-     noMeter, so the hit pays the caster NOTHING back; the meter
-     refills from scratch through ordinary play after the resume. */
+  detRingVisual(f);         /* the sequence starts: the ring surrounds the caster... */
+  detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
+  detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
+  stopOrbsForDetonation();  /* the orbs stop from this instant until the impact */
+  /* THE IMPACT, on game time at the sequence's end (gold PAUSE
+     holds it like everything else): the rain strikes, the damage
+     chunk lands, and the orbs resume — all in that one tick */
+  schedule(DET_VIS_SECS, function(){ detonationImpact(f, foe); });
 }
-/* the sequence clock: advanced by the main loop on real time
-   while game time is frozen (and held by gold PAUSE, which stops
-   the loop advancing it) */
-function advanceDetSeq(dt) {
-  const q = S.detSeq;
-  if (!q) return;
-  q.t += dt;
-  if (q.phase === 1 && q.t >= DET_RING_SECS) { q.phase = 2; detBeamVisual(q.caster); }
-  if (q.phase === 2 && q.t >= DET_BEAM_END) { q.phase = 3; detRainVisual(q.caster, q.foe); }
-  /* no damage fires here anymore — the hit already landed at fuse
-     zero in detonateDramatic; the rain is spectacle only */
-  if (q.t >= DET_SEQ_SECS) endDetSequence();
+function detonationImpact(f, foe) {
+  if (S.over) return;
+  if (!S.defeat) detImpact(f, foe); /* the hit: boom, the snapped chunk, stamp, vocalization, SKY FIRE's burn starts (skipped if another path already started the defeat sequence during the window) */
+  resumeOrbsAfterDetonation();  /* at the same instant the orbs resume */
+  if (!S.defeat) afterDetonation(f, foe); /* a lethal impact starts the defeat sequence; a survived crit simply fights on */
 }
-/* THE HIT AT ZERO — fired from detonateDramatic in the same tick
-   the fuse crosses zero, as the sequence starts: the boom, the
-   impact flash, the damage, the stamp and SKY FIRE's burn all
-   land together at zero, with the same values and pass-through
-   rules as ever. The ring / beam / rain then play as spectacle
-   around the landed hit. The defeat chain waits for the resume
-   (afterDetonation, in endDetSequence). */
+/* THE IMPACT — fired from detonationImpact at the end of the
+   fast sequence, the instant the rain strikes: the boom, the
+   impact flash, the damage chunk (snapped, no tween), the stamp
+   and SKY FIRE's burn all land together at the impact, with the
+   same values and pass-through rules as ever. Through ring and
+   beam the victim's health does not move. */
 function detImpact(f, foe) {
   const vc = centerOf(fighterEl(foe));
   if (f.key === "mage") sfx.fireDetonate(); else sfx.detonate(); /* his: the crystalline detonate boom; hers: the roaring fire boom */
@@ -2655,34 +2604,27 @@ function detImpact(f, foe) {
   shakeStage(430, 6);
   if (foe.hp > 0) {
     if (f.key === "mage") {
-      const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, el: "Fire" });
+      const dealt = dealDamage(f, foe, SKY_FIRE_IMPACT, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, snap: true, el: "Fire" });
       if (dealt > 0 && foe.hp > 0) {
         /* the sky fire sets the victim burning — the ordinary dot
-           system, so it ticks on game time (frozen until the
-           resume, PAUSE-frozen after), shows the BURN chip, can KO
-           mid-burn, and a white cleanse orb washes it off */
+           system, so it ticks on game time, shows the BURN chip,
+           can KO mid-burn, and a white cleanse orb washes it off */
         foe.dot = { kind: SKY_FIRE_BURN.kind, per: SKY_FIRE_BURN.per, turns: SKY_FIRE_BURN.turns };
         foe.dotT = 0;
         pop(vc.x, vc.y + 44, "BURNING!", DRAMATIC_COLORS[f.key], 17, $("detLayer"));
         renderHUD();
       }
     } else {
-      dealDamage(f, foe, DRAMATIC_DAMAGE, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, el: "Light" });
+      dealDamage(f, foe, DRAMATIC_DAMAGE, { color: DRAMATIC_COLORS[f.key], label: FIGHTERS[f.key].special, throughShield: true, noMeter: true, snap: true, el: "Light" });
     }
   }
 }
-function endDetSequence() {
-  const q = S.detSeq;
-  if (!q) return;
-  S.detSeq = null;
-  detShowUntil = Math.max(detShowUntil, S.gtime + .1); /* strikes gated through the sequence resolve just behind the resume */
-  unfreezeWorldForDetonation();
-  afterDetonation(q.caster, q.foe); /* a survived crit simply fights on; the defeat sequence runs if the zero-time hit was lethal */
-}
-/* ================= DETONATION VISUALS — RING / BEAM / RAIN =================
+/* ================= DETONATION VISUALS — RING / BEAM / RAIN, FAST =================
    One-shot WAAPI elements in #detLayer (the top layer, composited
    as one unit), created through detEl / detAnim; gold PAUSE
-   freezes them with the game's other one-shots. */
+   freezes them with the game's other one-shots. All three visuals
+   are created at fuse zero; their WAAPI delays order them ring →
+   beam → rain inside ~1.45s while the battle runs live beneath. */
 function detEl(cls, x, y) {
   const d = document.createElement("div");
   d.className = "detfx " + cls;
@@ -2714,32 +2656,32 @@ function shakeStage(dur, mag) {
   frames.push({ transform: "translate(-50%,-50%)" });
   box.animate(frames, { duration: dur, easing: "ease-out" });
 }
-/* PHASE 1 — THE RING: a circle of see-through fire around the
+/* PHASE 1 — THE RING: a circle of see-through fire surrounds the
    CASTER in their hand-fire color — a screen-blended annulus and
    halo the fighter shows THROUGH, with flame tongues licking up
-   around the rim. It burns for the 1.5s ring phase and fades as
-   the beam fires. */
+   around the rim. FAST: it flares at fuse zero and fades inside
+   ~0.7s as the beam fires — no 1.5s hold, and the battle runs
+   live underneath the whole time. */
 function detRingVisual(f) {
   const c = centerOf(fighterEl(f));
   const halo = detEl("ringhalo", c.x, c.y);
   detPalette(halo, f.key);
   detAnim(halo, [
     { transform: "scale(.8)", opacity: 0 },
-    { transform: "scale(1)", opacity: .38, offset: .2 },
-    { transform: "scale(1.05)", opacity: .34, offset: .75 },
+    { transform: "scale(1)", opacity: .38, offset: .22 },
+    { transform: "scale(1.05)", opacity: .3, offset: .6 },
     { transform: "scale(1.08)", opacity: 0 }
-  ], { duration: 2250, easing: "ease-out" });
+  ], { duration: 900, easing: "ease-out" });
   const ring = detEl("firering", c.x, c.y);
   detPalette(ring, f.key);
   detAnim(ring, [
     { transform: "rotate(0deg) scale(.82)", opacity: 0 },
-    { transform: "rotate(13deg) scale(1.02)", opacity: .92, offset: .16 },
-    { transform: "rotate(29deg) scale(.97)", opacity: .82, offset: .45 },
-    { transform: "rotate(45deg) scale(1.03)", opacity: .88, offset: .7 },
-    { transform: "rotate(57deg) scale(1)", opacity: 0 }
-  ], { duration: 2250, easing: "ease-in-out" });
-  for (let i = 0; i < 18; i++) {
-    const ang = (i / 18) * Math.PI * 2 + rnd(-.18, .18);
+    { transform: "rotate(7deg) scale(1.02)", opacity: .92, offset: .18 },
+    { transform: "rotate(16deg) scale(.98)", opacity: .82, offset: .55 },
+    { transform: "rotate(24deg) scale(1)", opacity: 0 }
+  ], { duration: 750, easing: "ease-in-out" });
+  for (let i = 0; i < 14; i++) {
+    const ang = (i / 14) * Math.PI * 2 + rnd(-.18, .18);
     const rad = rnd(98, 118);
     const e = detEl("ringember", c.x + Math.cos(ang) * rad, c.y + Math.sin(ang) * rad);
     detPalette(e, f.key);
@@ -2747,12 +2689,13 @@ function detRingVisual(f) {
       { transform: "translate(0,0) scale(.6)", opacity: 0 },
       { transform: "translate(" + rnd(-6, 6).toFixed(0) + "px," + rnd(-17, -7).toFixed(0) + "px) scale(1.15)", opacity: .95, offset: .3 },
       { transform: "translate(" + rnd(-11, 11).toFixed(0) + "px," + rnd(-36, -22).toFixed(0) + "px) scale(.7)", opacity: 0 }
-    ], { duration: rnd(1150, 1850), delay: rnd(0, 260), easing: "ease-out" });
+    ], { duration: rnd(480, 760), delay: rnd(0, 120), easing: "ease-out" });
   }
 }
 /* PHASE 2 — THE BEAM: a straight column of glowing light in the
-   caster's color shoots up into the air from the caster and is
-   gone inside ~0.65s, with a flare blooming at its base. */
+   caster's color shoots up into the air from the caster, placed
+   second by its WAAPI delay (~0.42s in) and gone inside ~0.45s,
+   with a flare blooming at its base. */
 function detBeamVisual(f) {
   const c = centerOf(fighterEl(f));
   const beam = detEl("beam", c.x, c.y);
@@ -2762,31 +2705,31 @@ function detBeamVisual(f) {
     { transform: "scaleY(1)", opacity: 1, offset: .22 },
     { transform: "scaleY(1)", opacity: .95, offset: .68 },
     { transform: "scaleY(1)", opacity: 0 }
-  ], { duration: 650, easing: "ease-out" });
+  ], { duration: 450, delay: 420, easing: "ease-out" });
   const fl = detEl("beamflare", c.x, c.y);
   detPalette(fl, f.key);
   detAnim(fl, [
     { transform: "scale(.35)", opacity: 0 },
     { transform: "scale(1.15)", opacity: .9, offset: .3 },
     { transform: "scale(1.5)", opacity: 0 }
-  ], { duration: 650, easing: "ease-out" });
+  ], { duration: 450, delay: 420, easing: "ease-out" });
 }
 /* PHASE 3 — THE RAIN: the caster's own power rains down from the
-   sky onto the VICTIM for the full 1.5s phase — spikes of light
-   for SKY SPIKES, fireballs for SKY FIRE — staggered so the rain
-   is sustained, each strike bursting where it lands. Pure
-   spectacle — the damage already landed at fuse zero. */
+   sky onto the VICTIM — spikes of light for SKY SPIKES, fireballs
+   for SKY FIRE — placed third by its delays (~0.78s in) and done
+   by ~1.45s, each strike bursting where it lands. The rain's
+   strike IS the impact: the damage chunk lands as it falls. */
 function detRainVisual(f, foe) {
   const pos = centerOf(fighterEl(foe));
   const isFire = f.key === "mage";
-  const N = 26;
+  const N = 16;
   for (let i = 0; i < N; i++) {
     const el = detEl(isFire ? "fireball" : "spike", pos.x, pos.y);
     if (!isFire) el.style.setProperty("--sc", DRAMATIC_COLORS.sword);
     const ex = rnd(-96, 96), ey = rnd(54, 104); /* strikes land across the whole stance, head to ground */
     const sx = ex + rnd(-24, 24), sy = ey - rnd(280, 360);
-    const delay = (i / N) * 980 + rnd(0, 90); /* the rain spans the whole phase */
-    const fall = rnd(320, 430);
+    const delay = 780 + (i / N) * 340 + rnd(0, 50); /* the rain spans the last stretch of the sequence */
+    const fall = rnd(260, 340);
     detAnim(el, [
       { transform: "translate(" + sx + "px," + sy + "px) scale(.85)", opacity: 0 },
       { transform: "translate(" + (sx + (ex - sx) * .25) + "px," + (sy + (ey - sy) * .25) + "px) scale(1.05)", opacity: 1, offset: .22 },
@@ -2799,17 +2742,18 @@ function detRainVisual(f, foe) {
         { transform: "scale(.3)", opacity: 0 },
         { transform: "scale(.95)", opacity: .95, offset: .25 },
         { transform: "scale(1.55)", opacity: 0 }
-      ], { duration: 430, delay: delay + fall * .92, easing: "ease-out" });
+      ], { duration: 360, delay: delay + fall * .92, easing: "ease-out" });
     }
   }
 }
 function afterDetonation(f, foe) {
   /* a surviving victim of the crit simply fights on — the impact
-     (damage, stamp, burst, hit vocalizations) already landed at
-     fuse zero and NO fall staging follows it anymore: the crit
-     slide was cut whole by Jimmy's order (see the removal note
-     where startCritSlide used to live). A KO'd victim goes to the
-     defeat sequence — knees beat, then the winner call. */
+     (damage, stamp, hit vocalizations) landed at the rain's
+     strike and NO fall staging follows it: the crit slide was cut
+     whole by Jimmy's order (see the removal note where
+     startCritSlide used to live). A KO'd victim goes to the
+     defeat sequence — knees beat, then the winner call. Called by
+     detonationImpact at the impact instant. */
   if (S.over) return;
   if (foe.hp <= 0) checkDefeat();
   else if (f.hp <= 0) checkDefeat();
@@ -3233,7 +3177,7 @@ function resumeStuckAnimations() {
   try {
     document.getAnimations().forEach(function(a){
       if (a.playState !== "paused") return;
-      if (S.detSeq && detFrozenAnims.indexOf(a) >= 0) return; /* held by the detonation freeze — only the sequence's end releases it */
+      if (orbFrozenAnims.indexOf(a) >= 0) return; /* held by a detonation's orb-stop — only the impact releases it */
       const t = a.effect && a.effect.target;
       if (t && t.closest && t.closest("#stage, #fxLayer, #detLayer")) { try { a.play(); } catch(e) {} }
     });
@@ -3265,10 +3209,8 @@ function setPaused(v) {
     if (clipJob && !clipFrozen) tryPlayClip(); /* a frozen knees-hold frame stays held through PAUSE */
     const sv2 = $("sceneVid");
     /* while a clip is playing it owns the decoder — the scene film
-       stays held until the clip ends (releaseSceneAfterClip); a
-       detonation freeze holds it too — the sequence's own end
-       restarts it */
-    if (sv2 && !clipJob && !S.detSeq && !sv2.classList.contains("hidden")) { const pr = sv2.play(); if (pr && pr.catch) pr.catch(function(){}); }
+       stays held until the clip ends (releaseSceneAfterClip) */
+    if (sv2 && !clipJob && !sv2.classList.contains("hidden")) { const pr = sv2.play(); if (pr && pr.catch) pr.catch(function(){}); }
     if (S.screen === "game" && !S.over) musicPlay(); /* the battle music resumes with play */
   }
   humSync(); /* countdown hum freezes with PAUSE, resumes with play */
@@ -3300,14 +3242,12 @@ function loop(ts) {
   if (dt > .06) dt = .06;
   if (S.screen !== "game") return;
   musicWatchdog(); /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off) */
-  /* a detonation sequence runs on REAL time while game time is
-     frozen for it (advanceDetSeq) — gold PAUSE holds the sequence
-     like everything else, so it advances only while unpaused */
-  if (S.detSeq && !S.paused) advanceDetSeq(dt);
   if (S.paused) return;
-  if (S.detSeq) return; /* THE FREEZE: game time — and with it the
-     fuses, the status ticks, the bot, the clock and every
-     scheduled beat — holds still until the sequence ends */
+  /* Game time NEVER halts for a detonation: the clock, the fuses
+     and every non-orb beat run straight through the orb-stop
+     window — only the orbs themselves pause (their flights and
+     forming are held inside tickDramatics' detonation path, on
+     this same game time) */
   S.gtime += dt;
   /* scheduled events (also processed after the match ends, for the verdict) */
   for (let i = S.events.length - 1; i >= 0; i--) {
@@ -3537,7 +3477,7 @@ if (sceneVidEl) {
   /* iOS hardening: retry play() on the first pointerdown anywhere if
      the film is still paused (same pattern as the clip player) */
   document.addEventListener("pointerdown", function(){
-    if (sceneVidEl.paused && !filmFailed && !S.paused && !S.detSeq && !clipJob) {
+    if (sceneVidEl.paused && !filmFailed && !S.paused && !clipJob) {
       const rp = sceneVidEl.play();
       if (rp && rp.catch) rp.catch(function(){});
     }
