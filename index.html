@@ -1031,11 +1031,20 @@
   /* ---------- DEATH SHOW — the FIZZLE and the BLACK HOLE the
      defeated fighter leaves behind (Jimmy's order, 2026-12-16;
      staged by stageDeathShow in #detLayer, the top layer, on the
-     loser's TRUE film figure). The VEIL is a feathered near-opaque
-     dark ellipse that fades in over the figure while the fizzle
-     burns, so the figure dissolves beneath the sparks and never
-     pops back; it stays in place for the rest of the ending
-     (cleared at the next match start). The SPARKS are one-shot
+     loser's TRUE film figure). The GONE COVER is a feathered
+     street-matched ellipse that fades in over the figure while
+     the fizzle burns: it is painted as EMPTY STREET in the
+     scene's storm tones (hazy blue-grey upper, wet-asphalt lower
+     with a faint sheen, a soft ground-shadow pool at the base),
+     so the figure dissolves away WITH the explosion and is GONE
+     — an explosion-light core burns inside it at first and
+     settles out as the street tones take over, and faint rain /
+     mist streaks drift through it so the zone stays alive like
+     the rest of the storm street. It HOLDS at full opacity for
+     the rest of the ending — the black hole's self-collapse does
+     NOT dissolve it, so no figure (and no black blob) is standing
+     there at the verdict; it is removed only by clearDeathShow
+     at the next match start. The SPARKS are one-shot
      WAAPI motes in the loser's hand-fire color mixed with white.
      Over the fizzle a STARBURST flares — a four-point shining star
      (white-hot core, diamond-tapered rays tinted with the loser's
@@ -1052,8 +1061,36 @@
      — spirals into the core and vanishes, the pull strengthening
      over the beat. Anything outside the area, and the whole
      environment (street, rain, dust, motes, light), is untouched. */
-  .fizzveil { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none; opacity: 0;
-    background: radial-gradient(ellipse at 50% 50%, rgba(4,2,12,.97) 52%, rgba(4,2,12,.88) 74%, rgba(4,2,12,0) 100%); }
+  /* the GONE COVER — EMPTY STREET where the loser stood: layered
+     storm-street gradients over a fully feathered radial falloff
+     (the outer stops fade to transparent, so there is no visible
+     patch edge). --fc is the loser's hand-fire color, set inline
+     by fizzleDissolve for the explosion-light core. */
+  .gonecover { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none; opacity: 0; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 88%, rgba(2,3,8,.62) 0%, rgba(2,3,8,.34) 34%, rgba(2,3,8,0) 58%),
+      linear-gradient(180deg, rgba(148,168,196,0) 55%, rgba(168,192,224,.13) 63%, rgba(120,142,172,.05) 71%, rgba(148,168,196,0) 79%),
+      linear-gradient(180deg, rgb(52,64,86) 0%, rgb(38,48,68) 30%, rgb(26,33,50) 55%, rgb(17,21,33) 78%, rgb(12,15,24) 100%);
+    -webkit-mask: radial-gradient(ellipse at 50% 50%, #000 52%, rgba(0,0,0,.9) 74%, rgba(0,0,0,.45) 88%, transparent 100%);
+    mask: radial-gradient(ellipse at 50% 50%, #000 52%, rgba(0,0,0,.9) 74%, rgba(0,0,0,.45) 88%, transparent 100%); }
+  /* the explosion-light core — white-hot heart burning out
+     through the loser's hand-fire color; fizzleDissolve fades it
+     out over the fizzle window as the street tones take over */
+  .gonecover .gccore { position: absolute; left: 50%; top: 46%; width: 72%; height: 72%; border-radius: 50%; pointer-events: none;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(circle, rgba(255,255,255,.96) 0%, rgba(255,255,255,.72) 22%, var(--fcglow, rgba(255,255,255,.4)) 48%, var(--fcsoft, rgba(255,255,255,.15)) 66%, rgba(255,255,255,0) 82%);
+    filter: blur(3px); }
+  /* rain / mist streaks drifting through the covered zone, so it
+     reads as living storm street, never a frozen patch */
+  .gonecover .gcstreaks { position: absolute; inset: -30%; pointer-events: none; opacity: .5;
+    background:
+      repeating-linear-gradient(97deg, rgba(196,216,242,0) 0px, rgba(196,216,242,0) 13px, rgba(196,216,242,.10) 14px, rgba(196,216,242,0) 16px, rgba(196,216,242,0) 29px),
+      repeating-linear-gradient(101deg, rgba(160,182,214,0) 0px, rgba(160,182,214,0) 22px, rgba(160,182,214,.07) 23px, rgba(160,182,214,0) 25px, rgba(160,182,214,0) 47px);
+    animation: gcRainDrift 1.15s linear infinite; }
+  @keyframes gcRainDrift {
+    from { transform: translate3d(-2.5%, -4%, 0); }
+    to { transform: translate3d(1%, 5%, 0); }
+  }
   .fizzspark { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; }
   /* the STARBURST — a radiant four-point star: a soft color halo,
      the clipped star of light itself (white core burning out
@@ -7391,8 +7428,9 @@ function botTick() {
         sparkling particles in their hand-fire color (BlackJack
         blue #6ec1ff, Sayj orange #ff8a3a) mixed with white
         sparks, rising and dispersing over ~1.3s while a
-        feathered dark veil fades in over the figure, so the
-        figure is GONE beneath the sparks and never pops back.
+        feathered street-matched cover fades in over the figure,
+        so the character dissolves away with the explosion and
+        is GONE beneath the sparks — it never pops back.
         The synthesized death-fizzle sizzle plays over it.
      3. THE ORB: where the fighter stood, an orb FORMS in their
         color — the game's own orb build (glowing glass, bubbles
@@ -7676,20 +7714,23 @@ function beginKneesShade(loser) {
              STARBURST flares over the figure and a dense burst
              of ~60 sparks in the loser's hand-fire color mixed
              with white rise/disperse over ~1.3s, while the
-             feathered veil fades in over ~1.15s — the figure
-             dissolves beneath the star and is GONE
-     ~1.75s  the knees shade is lifted (the veil holds the figure
-             gone from here — it never pops back)
-     ~1.6s   THE BLACK HOLE forms where they stood and
-             sucks every orb / orb effect inside its capture
-             area into its core through the ending
+             street-matched GONE COVER fades in over ~1.15s —
+             the character dissolves away with the explosion
+             and is GONE for the rest of the ending
+     ~1.75s  the knees shade is lifted (the gone cover holds the
+             figure gone from here — it never pops back)
+     ~1.6s   THE BLACK HOLE forms over the empty spot where
+             they stood and sucks every orb / orb effect inside
+             its capture area into its core through the ending
      ~2.1s   done() — the winner call fires, and endMatch lands
              the verdict screen at exactly latch + 3.0s of game
              time (Jimmy's 3-second game-over ruling)
-   Neither the veil nor the hole persists to the verdict: during
-   the self-collapse the veil (and any leftover fall shade)
-   dissolves away, and the hole collapses into a dot and winks
-   out — the loser's spot is clean when the verdict lands. */
+   The hole does not persist to the verdict: it collapses into
+   a dot and winks out, and any leftover fall shade dissolves
+   with the collapse. The GONE COVER does persist — it is empty
+   street, so at the verdict there is no black leftover AND no
+   loser figure anywhere; clearDeathShow removes it only when
+   the next match starts. */
 let deathShowEls = [];
 function clearDeathShow() {
   deathShowEls.forEach(function(el){ try { el.remove(); } catch(e) {} });
@@ -7702,20 +7743,49 @@ function fizzleDissolve(loser, clearShade) {
   /* one soft breath of real light at the fizzle, in the loser's
      own hand-fire color — the street answers the shining star */
   castLightAtFigure(loser, hexToRgbStr(pal.main), { peak: .35, dur: 1300, reflect: .7, rim: .5, shadow: .3 });
-  /* the veil: fades in over the figure as the fizzle burns, so
-     the figure dissolves beneath the sparks — and stays, holding
-     the figure gone until the hole's self-collapse dissolves the
-     veil itself (collapseBlackHole), leaving the spot clean */
-  const veil = document.createElement("div");
-  veil.className = "fizzveil";
-  veil.style.left = c.x + "px"; veil.style.top = c.y + "px";
-  veil.style.width = Math.round(c.r.width * 1.3) + "px";
-  veil.style.height = Math.round(c.r.height * 1.06) + "px";
-  $("detLayer").appendChild(veil);
-  deathShowEls.push(veil);
+  /* the GONE COVER (Jimmy's order, 2026-12-16): a street-matched
+     ellipse in #detLayer (the top layer, above the still-matchup
+     wind / hand patches, so nothing can ghost the figure back)
+     that fades in over the figure as the fizzle burns — the
+     character dissolves away WITH the explosion and is GONE. It
+     is painted as empty storm street, its explosion-light core
+     (white + the loser's hand-fire color) burns strong at first
+     and settles out across the fizzle window while the street
+     tones take over beneath the sparks, and it then HOLDS at
+     full opacity for the rest of the ending — the black hole
+     forms over the empty spot and collapseBlackHole does NOT
+     dissolve the cover; clearDeathShow removes it only at the
+     next match start. */
+  const cover = document.createElement("div");
+  cover.className = "gonecover";
+  cover.style.left = c.x + "px"; cover.style.top = c.y + "px";
+  cover.style.width = Math.round(c.r.width * 1.3) + "px";
+  cover.style.height = Math.round(c.r.height * 1.06) + "px";
+  cover.style.setProperty("--fc", pal.main);
+  cover.style.setProperty("--fcsoft", pal.soft);
+  cover.style.setProperty("--fcglow", pal.glow);
+  const streaks = document.createElement("div");
+  streaks.className = "gcstreaks";
+  cover.appendChild(streaks);
+  const gcore = document.createElement("div");
+  gcore.className = "gccore";
+  cover.appendChild(gcore);
+  $("detLayer").appendChild(cover);
+  deathShowEls.push(cover);
   try {
-    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1150, easing: "ease-in", fill: "forwards" });
-  } catch(e) { veil.style.opacity = "1"; }
+    cover.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1150, easing: "ease-in", fill: "forwards" });
+  } catch(e) { cover.style.opacity = "1"; }
+  /* the explosion light settles out across the fizzle window —
+     the figure reads as dissolving IN the light while the street
+     beneath takes over (one WAAPI pass, so gold PAUSE freezes
+     it like every other death-show beat) */
+  try {
+    gcore.animate([
+      { opacity: 1, transform: "translate(-50%,-50%) scale(.82)" },
+      { opacity: .55, transform: "translate(-50%,-50%) scale(1.02)", offset: .45 },
+      { opacity: 0, transform: "translate(-50%,-50%) scale(1.18)" }
+    ], { duration: 1300, easing: "ease-out", fill: "forwards" });
+  } catch(e) { gcore.style.opacity = "0"; }
   /* THE STARBURST (Jimmy's order — the fizzle must read as a
      shining star): a radiant four-point star bursts over the
      figure, centered on it, tinted with the loser's hand-fire
@@ -7753,8 +7823,8 @@ function fizzleDissolve(loser, clearShade) {
     ], { duration: rnd(850, 1350), delay: rnd(0, 350), easing: "ease-out" });
   }
   flashAt(c.x, c.y, pal.main, 300, $("detLayer"));
-  /* once the veil fully covers the figure, the dip shade's work
-     is done — the veil holds the figure gone from here */
+  /* once the gone cover fully covers the figure, the dip shade's
+     work is done — the cover holds the figure gone from here */
   schedule(1.2, function(){ if (clearShade) clearShade(); });
 }
 /* ================= THE BLACK HOLE (Jimmy's order, 2026-12-16) —
@@ -7811,13 +7881,13 @@ function blackHoleCapture(loser, wrap, hx, hy, rx, ry, pal) {
      of the fx layer (projectiles, spark bits, flashes, hand flares,
      embers, energy motes, damage pops) and of the det layer
      (detonation visuals + the fizzle's leftover sparks). The
-     loser's veil, starburst and fall shade are the death show
-     itself — never victims. */
+     loser's gone cover, starburst and fall shade are the death
+     show itself — never victims. */
   const victims = [];
   [fx(), $("detLayer")].forEach(function(L) {
     if (!L) return;
     Array.prototype.slice.call(L.children).forEach(function(el) {
-      if (el === wrap || el.classList.contains("bhwrap") || el.classList.contains("fizzveil") ||
+      if (el === wrap || el.classList.contains("bhwrap") || el.classList.contains("gonecover") ||
           el.classList.contains("fizzstar") || el.classList.contains("figshade")) return;
       const cls = " " + (el.className || "") + " ";
       const isFx = /( proj | sparkbit | flash | handflare | fxember | energymote | pop )/.test(cls);
@@ -7944,14 +8014,15 @@ function formBlackHole(loser) {
 function collapseBlackHole(loser, wrap, hx, hy, pal) {
   if (!document.body.contains(wrap)) return; /* a rematch already swept it — nothing to collapse */
   sfx.blackHoleCollapse(); /* the descending swallow, ending in the soft pop */
-  /* THE BLACK LEFTOVER GOES OUT WITH IT (Jimmy's order, 2026-12-16):
-     the fizzle's veil — the dark remnant that held the fallen figure
-     gone — and any fall shade still over the loser's spot dissolve
-     across this same collapse window (WAAPI fade + game-time
-     removal, so PAUSE freezes the fade like everything else), so
-     when the dot winks out the street where they fell is CLEAN */
+  /* THE FALL SHADE GOES OUT WITH IT: any fall shade still over
+     the loser's spot dissolves across this same collapse window
+     (WAAPI fade + game-time removal, so PAUSE freezes the fade
+     like everything else). The GONE COVER is NOT dissolved here
+     (Jimmy's order, 2026-12-16): it is empty street, not a black
+     leftover — it holds through the collapse and the verdict, so
+     the loser stays GONE, and clearDeathShow removes it only at
+     the next match start */
   const remnants = [];
-  Array.prototype.slice.call(document.querySelectorAll("#detLayer .fizzveil")).forEach(function(el){ remnants.push(el); });
   Array.prototype.slice.call(document.querySelectorAll(".figshade")).forEach(function(el) {
     const r = el.getBoundingClientRect();
     if (Math.hypot(r.left + r.width / 2 - hx, r.top + r.height / 2 - hy) < 160) remnants.push(el);
@@ -8050,7 +8121,7 @@ function startMatch() {
   S.bzkNextAt = S.gtime + rnd(15, 30); /* the first berserker comes due 15–30s into the match — never earlier */
   S.bzkDueKind = null;
   try { resetClips(); } catch(e) { orbDiag("startMatch resetClips: " + (e && e.message ? e.message : e)); }
-  clearDeathShow(); /* no veil or black hole from a previous ending survives into a new match */
+  clearDeathShow(); /* no gone cover or black hole from a previous ending survives into a new match */
   try {
     $("nameL").innerHTML = FIGHTERS[pk].name + '<span class="star">*</span>';
     $("nameR").textContent = FIGHTERS[bk].name;
