@@ -67,7 +67,7 @@
   }
   button { font-family: inherit; cursor: pointer; }
   body.paused #sceneStill, body.paused #sceneVid, body.paused .roworb::after, body.paused .roworb .bub,
-  body.paused .roworb .rcore, body.paused #lightningFlash, body.paused #lightningLift,
+  body.paused .roworb .rcore, body.paused #lightningFlash, body.paused #lightningLift, body.paused #stormBolt,
   body.paused #spillGlow, body.paused .deathorbwrap, body.paused .deathhalo,
   body.paused .orbshine, body.paused .orbglint, body.paused .needle, body.paused .needle::after,
   body.paused .flametongue, body.paused .fxember, body.paused .burnglow,
@@ -394,6 +394,28 @@
   #lightningFlash { background: radial-gradient(circle at var(--lx, 50%) 4%, rgba(235,246,255,.98) 0%, rgba(196,220,255,.55) 42%, transparent 74%); --peak: .5; }
   #lightningLift { background: radial-gradient(circle at var(--lx, 50%) 4%, rgba(214,232,255,.9) 0%, rgba(214,232,255,.35) 38%, transparent 70%); mix-blend-mode: screen; --peak: .55; }
   #lightningFlash.on, #lightningLift.on { animation: lightningFlicker .45s linear both; }
+  /* STREAK REALISM — the storm's BOLT itself: an SVG channel over
+     the flash pair (z 11, under the berserker layer), rebuilt by
+     fireLightningFlash on every strike — an irregular jagged
+     spine with a hard kink or two and 2–3 forks splitting off the
+     upper two-thirds, drawn as layered strokes (a wide faint
+     halo, a mid glow, a hairline near-white core) so it reads as
+     real lightning, never a ribbon. vector-effect keeps the
+     stroke widths true pixels however the scene box scales; the
+     flicker envelope rides the flash's own double-hump beats. */
+  #stormBolt { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 11; pointer-events: none;
+    opacity: 0; filter: drop-shadow(0 0 5px rgba(205,228,255,.85)); }
+  #stormBolt path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+  #stormBolt.on { animation: stormBoltFlicker .45s linear both; }
+  @keyframes stormBoltFlicker {
+    0% { opacity: 0; }
+    5% { opacity: 1; }
+    16% { opacity: .95; }
+    30% { opacity: .16; }
+    44% { opacity: .78; }
+    56% { opacity: .62; }
+    100% { opacity: 0; }
+  }
   @keyframes lightningFlicker {
     0% { opacity: 0; }
     7% { opacity: var(--peak); }
@@ -640,17 +662,22 @@
     box-shadow: 0 0 22px rgba(255,60,40,.35), inset 0 0 22px rgba(255,60,40,.25); }
   /* a FORKED bolt: the wrapper carries the position, rotation and
      flicker; inside it a main channel (.bzkmain) and 1–2 branch
-     forks (.bzkfork) split off the channel in the same clip-path
-     style — a storm strike, not a stamp */
-  .bzkbolt { position: absolute; width: 26px; height: 90px; pointer-events: none;
+     forks (.bzkfork) split off the channel — STREAK REALISM:
+     makeBolts now cuts each channel as a THIN jagged polygon
+     generated per bolt (an irregular spine, one hard kink,
+     hairline edges), and the fill is a near-white core gradient
+     whose glow lives in two layered drop-shadows (a tight bright
+     one on the core, a wide faint halo) — never a flat ribbon.
+     The clip-path below is only the pre-JS fallback shape. */
+  .bzkbolt { position: absolute; width: 18px; height: 90px; pointer-events: none;
     animation: boltFlicker .22s steps(1) infinite; }
   .bzkmain, .bzkfork { position: absolute; pointer-events: none;
-    background: linear-gradient(180deg, #fffbe8 0%, #ffe93a 58%, #ffb300 100%);
-    clip-path: polygon(58% 0, 18% 56%, 40% 56%, 26% 100%, 82% 40%, 54% 40%, 78% 0);
-    filter: drop-shadow(0 0 6px rgba(255,220,40,.9)); }
+    background: linear-gradient(180deg, #ffffff 0%, #fff3b0 34%, #ffe93a 68%, #ffb300 100%);
+    clip-path: polygon(55% 0, 35% 52%, 46% 52%, 38% 100%, 68% 42%, 53% 42%, 66% 0);
+    filter: drop-shadow(0 0 3px rgba(255,246,190,.95)) drop-shadow(0 0 11px rgba(255,205,40,.5)); }
   .bzkmain { inset: 0; }
-  .bzkfork { width: 72%; height: 58%; transform-origin: 50% 0;
-    filter: drop-shadow(0 0 4px rgba(255,220,40,.9)); }
+  .bzkfork { width: 55%; height: 50%; transform-origin: 50% 0;
+    filter: drop-shadow(0 0 2px rgba(255,246,190,.95)) drop-shadow(0 0 8px rgba(255,205,40,.5)); }
   @keyframes boltFlicker {
     0%, 100% { opacity: .95; } 30% { opacity: .22; } 55% { opacity: .9; } 80% { opacity: .38; }
   }
@@ -690,10 +717,10 @@
     border: 2px solid rgba(255,240,150,.9);
     box-shadow: 0 0 24px rgba(255,220,40,.85), inset 0 0 30px rgba(255,220,40,.45);
     animation: elecJitter .1s steps(2, end) infinite; }
-  .eleccur .arc { position: absolute; width: 16px; height: 52px; pointer-events: none;
-    background: linear-gradient(180deg, #fffbe8 0%, #ffe93a 58%, #ffb300 100%);
-    clip-path: polygon(58% 0, 18% 56%, 40% 56%, 26% 100%, 82% 40%, 54% 40%, 78% 0);
-    filter: drop-shadow(0 0 5px rgba(255,220,40,.95));
+  .eleccur .arc { position: absolute; width: 10px; height: 52px; pointer-events: none;
+    background: linear-gradient(180deg, #ffffff 0%, #fff3b0 34%, #ffe93a 68%, #ffb300 100%);
+    clip-path: polygon(55% 0, 35% 52%, 46% 52%, 38% 100%, 68% 42%, 53% 42%, 66% 0);
+    filter: drop-shadow(0 0 2px rgba(255,246,190,.95)) drop-shadow(0 0 8px rgba(255,205,40,.5));
     animation: boltFlicker .16s steps(1) infinite, arcCrawl .95s steps(5, end) infinite; }
   /* the current CRAWLS over the figure: each arc hops in steps
      along the body (its base rotation rides in --rot, set per arc) */
@@ -842,15 +869,15 @@
     pointer-events: none; will-change: transform, opacity; }
   .energymote { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%;
     pointer-events: none; will-change: transform, opacity; }
-  .needlestreak { position: absolute; width: 36px; height: 3px; margin: -1.5px 0 0 -18px; border-radius: 2px;
+  .needlestreak { position: absolute; width: 36px; height: 2px; margin: -1px 0 0 -18px; border-radius: 2px;
     pointer-events: none; will-change: transform, opacity;
-    background: linear-gradient(90deg, rgba(210,222,238,0), rgba(210,222,238,.75) 45%, #ffffff 92%);
-    filter: drop-shadow(0 0 5px rgba(215,228,245,.95)); }
-  .stealspike { position: absolute; width: 66px; height: 9px; margin: -4.5px 0 0 -33px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(210,222,238,0), rgba(210,222,238,.7) 45%, #ffffff 92%);
+    filter: drop-shadow(0 0 3px rgba(215,228,245,.9)); }
+  .stealspike { position: absolute; width: 66px; height: 5px; margin: -2.5px 0 0 -33px; pointer-events: none;
     will-change: transform, opacity;
     background: linear-gradient(90deg, rgba(159,176,194,0), #9fb0c2 26%, #eef4fb 82%, #ffffff);
-    clip-path: polygon(0 36%, 76% 8%, 100% 50%, 76% 92%, 0 64%);
-    filter: drop-shadow(0 0 7px rgba(205,220,238,.9)); }
+    clip-path: polygon(0 38%, 78% 14%, 100% 50%, 78% 86%, 0 62%);
+    filter: drop-shadow(0 0 4px rgba(205,220,238,.85)); }
   .shielddome { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none;
     will-change: transform, opacity;
     background: radial-gradient(ellipse at 50% 62%, rgba(140,210,255,0) 52%, rgba(140,210,255,.34) 74%, rgba(225,246,255,.8) 90%, rgba(225,246,255,0) 99%);
@@ -1006,13 +1033,18 @@
      visuals, self-removing. The per-caster palette rides in as
      --fc (main), --fcsoft and --fcglow. */
   .detfx { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
-  .spike { width: 14px; height: 76px; margin: -38px 0 0 -7px;
+  /* STREAK REALISM — the rain's strikes are needles now: a 7px
+     sliver with a needle clip (near-parallel shaft edges) for the
+     spikes, a slim 11px flame dart for the fire — bright cores,
+     small tight glows; the DENSITY went up in detRainVisual
+     instead of the width */
+  .spike { width: 7px; height: 76px; margin: -38px 0 0 -3.5px;
     background: linear-gradient(180deg, #ffffff 0%, #cfeeff 34%, var(--sc, #8fd0ff) 78%, transparent 100%);
-    clip-path: polygon(50% 0, 88% 30%, 64% 100%, 36% 100%, 12% 30%);
-    filter: drop-shadow(0 0 7px var(--sc, #8fd0ff)); }
-  .fireball { width: 19px; height: 42px; margin: -21px 0 0 -9.5px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    clip-path: polygon(50% 0, 76% 30%, 60% 100%, 40% 100%, 24% 30%);
+    filter: drop-shadow(0 0 4px var(--sc, #8fd0ff)); }
+  .fireball { width: 11px; height: 38px; margin: -19px 0 0 -5.5px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
     background: radial-gradient(circle at 50% 78%, #fff3b0 0%, #ffb03a 34%, #ff6a2a 68%, rgba(255,60,10,0) 100%);
-    filter: drop-shadow(0 0 9px rgba(255,110,40,.85)); }
+    filter: drop-shadow(0 0 6px rgba(255,110,40,.85)); }
   .burst { width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, #cfeeff 30%, rgba(140,200,255,.35) 60%, transparent 72%); }
   .burst.fire { background: radial-gradient(circle, #fff3b0 0%, #ffb03a 34%, rgba(255,90,20,.4) 62%, transparent 75%); }
@@ -1032,14 +1064,18 @@
   .ringember { width: 16px; height: 30px; margin: -15px 0 0 -8px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
     background: radial-gradient(circle at 50% 78%, #ffffff 0%, var(--fc, #8fd0ff) 48%, transparent 80%);
     filter: drop-shadow(0 0 6px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
-  /* the beam: a straight column of glowing light rising from the
-     caster to the top of the arena — anchored at its base point
-     (the element's box extends upward from the caster, and the
-     WAAPI scaleY grows it from that base) */
+  /* the beam: a column of light rising from the caster to the
+     top of the arena — anchored at its base point (the element's
+     box extends upward from the caster, and the WAAPI scaleY
+     grows it from that base). STREAK REALISM: this layer is now
+     only the beam's wide, FAINT halo (the soft --fcsoft wash,
+     edges fully transparent); the visible pillar is the thin
+     intense .beamcore threaded through it — no more solid
+     54px ribbon of color. Same box, same anchor, same timing. */
   .beam { width: 54px; height: 660px; margin: -660px 0 0 -27px; border-radius: 50%;
     transform-origin: 50% 100%;
-    background: linear-gradient(90deg, transparent, var(--fc, #8fd0ff) 28%, #ffffff 50%, var(--fc, #8fd0ff) 72%, transparent);
-    filter: drop-shadow(0 0 30px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
+    background: linear-gradient(90deg, transparent, var(--fcsoft, rgba(140,200,255,.32)) 30%, var(--fcsoft, rgba(140,200,255,.32)) 70%, transparent);
+    filter: drop-shadow(0 0 20px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
   .beamflare { width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, var(--fc, #8fd0ff) 42%, transparent 72%);
     mix-blend-mode: screen; }
@@ -1061,19 +1097,26 @@
   .groundpool { width: 380px; height: 96px; margin: -48px 0 0 -190px; border-radius: 50%;
     background: radial-gradient(ellipse at 50% 50%, var(--fc, #8fd0ff) 0%, var(--fcsoft, rgba(140,200,255,.32)) 46%, transparent 72%);
     mix-blend-mode: screen; opacity: 0; }
-  .beamcore { width: 20px; height: 660px; margin: -660px 0 0 -10px; border-radius: 50%;
+  /* STREAK REALISM — the beam's core is now a hairline: a ~3px
+     near-white thread with the caster's color falling off at its
+     edges and a two-step glow (tight + wide faint), replacing
+     the old 20px white bar */
+  .beamcore { width: 6px; height: 660px; margin: -660px 0 0 -3px; border-radius: 50%;
     transform-origin: 50% 100%;
-    background: linear-gradient(90deg, rgba(0,0,0,0), rgba(255,255,255,.92) 50%, rgba(0,0,0,0));
-    filter: drop-shadow(0 0 14px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
+    background: linear-gradient(90deg, rgba(0,0,0,0), var(--fc, #8fd0ff) 20%, #ffffff 50%, var(--fc, #8fd0ff) 80%, rgba(0,0,0,0));
+    filter: drop-shadow(0 0 6px var(--fc, #8fd0ff)) drop-shadow(0 0 16px var(--fcglow, rgba(140,200,255,.45))); mix-blend-mode: screen; }
   .beamparticle { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, var(--fc, #8fd0ff) 60%, transparent 80%);
     filter: drop-shadow(0 0 6px var(--fc, #8fd0ff)); mix-blend-mode: screen; opacity: 0; }
-  .spiketrail { width: 7px; height: 150px; margin: -75px 0 0 -3.5px;
-    background: linear-gradient(180deg, rgba(0,0,0,0), var(--sc, #8fd0ff) 65%, rgba(255,255,255,.85));
-    filter: drop-shadow(0 0 6px var(--sc, #8fd0ff)); opacity: 0; }
-  .firetrail { width: 15px; height: 96px; margin: -48px 0 0 -7.5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-    background: linear-gradient(180deg, rgba(255,60,10,0), rgba(255,106,42,.55) 55%, rgba(255,176,58,.9));
-    filter: drop-shadow(0 0 8px rgba(255,110,40,.7)); opacity: 0; }
+  /* STREAK REALISM — motion trails are hairlines: a 3px spike
+     trail fading up from a bright tail, a 7px fire trail whose
+     color lives in the gradient falloff, not in bulk */
+  .spiketrail { width: 3px; height: 150px; margin: -75px 0 0 -1.5px;
+    background: linear-gradient(180deg, rgba(0,0,0,0), var(--sc, #8fd0ff) 55%, rgba(255,255,255,.95));
+    filter: drop-shadow(0 0 4px var(--sc, #8fd0ff)); opacity: 0; }
+  .firetrail { width: 7px; height: 96px; margin: -48px 0 0 -3.5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: linear-gradient(180deg, rgba(255,60,10,0), rgba(255,106,42,.4) 55%, rgba(255,196,90,.85));
+    filter: drop-shadow(0 0 5px rgba(255,110,40,.6)); opacity: 0; }
   .shockring { width: 360px; height: 100px; margin: -50px 0 0 -180px; border-radius: 50%;
     background: radial-gradient(ellipse at 50% 50%, transparent 55%, var(--fc, #8fd0ff) 78%, transparent 96%);
     box-shadow: 0 0 30px 6px var(--fcglow, rgba(140,200,255,.45));
@@ -1297,20 +1340,23 @@
   #orbBand #rowR.flip .rowslot:nth-child(3) { transform: translateX(-4px); }
   /* TEAL burst — SKY ARC's impact bloom */
   .burst.arc { background: radial-gradient(circle, #ffffff 0%, #b8fff2 30%, rgba(46,230,200,.35) 60%, transparent 72%); }
-  /* ARC WHIP — Arc Lash's jagged lightning streak */
-  .arcwhip { position: absolute; width: 66px; height: 12px; margin: -6px 0 0 -33px; pointer-events: none;
+  /* ARC WHIP — Arc Lash's jagged lightning streak: STREAK
+     REALISM — a hairline jagged channel (7px box, tapered ends,
+     a white-hot core running into the strike end) with the teal
+     glow carried by layered shadows, not by band thickness */
+  .arcwhip { position: absolute; width: 66px; height: 7px; margin: -3.5px 0 0 -33px; pointer-events: none;
     will-change: transform, opacity;
-    background: linear-gradient(90deg, rgba(46,230,200,0), #2ee6c8 30%, #ffffff 88%);
-    clip-path: polygon(0 44%, 30% 20%, 44% 52%, 62% 12%, 74% 48%, 100% 50%, 74% 66%, 60% 92%, 44% 62%, 28% 84%, 0 60%);
-    filter: drop-shadow(0 0 7px rgba(46,230,200,.95)); }
+    background: linear-gradient(90deg, rgba(46,230,200,0), #2ee6c8 24%, #eafffa 58%, #ffffff 90%);
+    clip-path: polygon(0 48%, 26% 18%, 40% 56%, 58% 12%, 72% 52%, 100% 50%, 74% 64%, 60% 90%, 42% 62%, 28% 84%, 0 56%);
+    filter: drop-shadow(0 0 3px rgba(234,255,250,.9)) drop-shadow(0 0 10px rgba(46,230,200,.5)); }
   /* STATIC WALL — a humming teal field of arcs */
   .wallpanel.static { background: linear-gradient(180deg, rgba(46,230,200,.16), rgba(46,230,200,.3) 50%, rgba(46,230,200,.14));
     border: 2px solid rgba(95,242,214,.85);
     box-shadow: 0 0 34px rgba(46,230,200,.55), inset 0 0 38px rgba(46,230,200,.35), 0 12px 24px rgba(0,0,0,.38); }
-  .staticarc { position: absolute; width: 18px; pointer-events: none;
-    background: linear-gradient(180deg, #eafffa 0%, #2ee6c8 58%, #0e9b84 100%);
-    clip-path: polygon(58% 0, 18% 56%, 40% 56%, 26% 100%, 82% 40%, 54% 40%, 78% 0);
-    filter: drop-shadow(0 0 5px rgba(46,230,200,.95));
+  .staticarc { position: absolute; width: 11px; pointer-events: none;
+    background: linear-gradient(180deg, #ffffff 0%, #b8fff2 30%, #2ee6c8 68%, #0e9b84 100%);
+    clip-path: polygon(55% 0, 35% 52%, 46% 52%, 38% 100%, 68% 42%, 53% 42%, 66% 0);
+    filter: drop-shadow(0 0 2px rgba(234,255,250,.95)) drop-shadow(0 0 8px rgba(46,230,200,.5));
     animation: boltFlicker .24s steps(1) infinite; }
   .chip.wall.static { color: #d9fff6; background: linear-gradient(180deg, rgba(46,230,200,.5), rgba(10,110,94,.6));
     border-color: rgba(95,242,214,.95); box-shadow: 0 0 8px rgba(46,230,200,.6), inset 0 1px 0 rgba(220,255,248,.55); }
@@ -1326,10 +1372,10 @@
     75% { transform: translate(-50%,-50%) translate(1px, 1.2px); }
     100% { transform: translate(-50%,-50%) translate(0, 0); }
   }
-  .cagearc { position: absolute; width: 16px; pointer-events: none;
-    background: linear-gradient(180deg, #eafffa 0%, #2ee6c8 58%, #0e9b84 100%);
-    clip-path: polygon(58% 0, 18% 56%, 40% 56%, 26% 100%, 82% 40%, 54% 40%, 78% 0);
-    filter: drop-shadow(0 0 5px rgba(46,230,200,.95));
+  .cagearc { position: absolute; width: 10px; pointer-events: none;
+    background: linear-gradient(180deg, #ffffff 0%, #b8fff2 30%, #2ee6c8 68%, #0e9b84 100%);
+    clip-path: polygon(55% 0, 35% 52%, 46% 52%, 38% 100%, 68% 42%, 53% 42%, 66% 0);
+    filter: drop-shadow(0 0 2px rgba(234,255,250,.95)) drop-shadow(0 0 8px rgba(46,230,200,.5));
     animation: boltFlicker .18s steps(1) infinite; }
   /* ---------- VOIDLORD (FOURTH FIGHTER) ADDITIONS ---------- */
   #pickVoid { box-shadow: 0 0 34px rgba(165,92,255,.28); }
@@ -1415,14 +1461,14 @@
     -webkit-mask: radial-gradient(circle, transparent 52%, #000 64%, #000 88%, transparent 97%);
     mask: radial-gradient(circle, transparent 52%, #000 64%, #000 88%, transparent 97%);
     box-shadow: 0 0 46px 12px var(--fcglow, rgba(165,92,255,.45)); }
-  .beam.gravitycol { background: linear-gradient(90deg, transparent, rgba(120,50,255,.85) 26%, #e9d5ff 47%, #0a0218 50%, #e9d5ff 53%, rgba(120,50,255,.85) 74%, transparent);
-    filter: drop-shadow(0 0 30px rgba(165,92,255,.9)); }
+  .beam.gravitycol { background: linear-gradient(90deg, transparent, rgba(120,50,255,.4) 33%, #e9d5ff 46%, #0a0218 50%, #e9d5ff 54%, rgba(120,50,255,.4) 67%, transparent);
+    filter: drop-shadow(0 0 18px rgba(165,92,255,.8)); }
   .beamdebris { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 2px;
     background: #bfa8d8; box-shadow: 0 0 5px rgba(165,92,255,.7); opacity: 0; }
-  .starshard { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px;
+  .starshard { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
     background: radial-gradient(circle, #ffffff 0%, #ffffff 26%, var(--sc, #a55cff) 58%, transparent 80%);
     clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
-    filter: drop-shadow(0 0 7px var(--sc, #a55cff)); }
+    filter: drop-shadow(0 0 5px var(--sc, #a55cff)); }
   .burst.nova { background: radial-gradient(circle, #ffffff 0%, #dcbcff 28%, rgba(165,92,255,.42) 58%, transparent 74%); }
   .pickhint { font-size: 13px; letter-spacing: .14em; font-weight: 600; opacity: .8; margin-top: 8px; }
   #startBtn { margin-top: 14px; min-width: 210px; min-height: 54px; border-radius: 14px; border: 2px solid #8a6410;
@@ -1524,6 +1570,9 @@
       <div id="spillGlow" aria-hidden="true"></div>
       <div id="lightningLift" aria-hidden="true"></div>
       <div id="lightningFlash" aria-hidden="true"></div>
+      <!-- the storm bolt itself: a fresh jagged channel + forks is
+           drawn in here by fireLightningFlash on every strike -->
+      <svg id="stormBolt" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="anchor" id="anchorL"><div class="shieldfx"></div><div class="rimfx" aria-hidden="true"></div></div>
       <div class="anchor" id="anchorR"><div class="shieldfx"></div><div class="rimfx" aria-hidden="true"></div></div>
       <!-- HUD BAND — at the top of the film band: the LIFE BAND
@@ -2344,8 +2393,54 @@ function pollLightning() {
     }
   } catch(e) { orbDiag("pollLightning: " + (e && e.message ? e.message : e)); } /* housekeeping: a media/DOM failure here is reported to the diag line, never out of the main loop */
 }
+/* STREAK REALISM — draw THIS strike's bolt: a fresh jagged
+   channel every time (irregular segment lengths, wandering x,
+   a slight overall drift), with 2–3 thinner forks splitting off
+   the upper two-thirds. Layered strokes only — a wide faint
+   halo, a mid glow, a hairline white core — so the bolt reads
+   as real lightning with glow falloff, not a solid ribbon.
+   Purely visual: the flash pair, the castLight call and every
+   timing stay exactly as they were. */
+function buildStormBolt(lx) {
+  const svg = document.getElementById("stormBolt"); if (!svg) return;
+  let x = lx * 4, y = -8;
+  const drift = Math.random() * 44 - 22;
+  const pts = [[x, y]];
+  while (y < 224) {
+    y += 12 + Math.random() * 20;
+    x += (Math.random() * 30 - 15) + drift * .05;
+    pts.push([x, y]);
+  }
+  const main = "M" + pts.map(function(p){ return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L");
+  let forks = "";
+  const nf = 2 + (Math.random() < .5 ? 1 : 0);
+  const forkSpan = Math.max(1, Math.floor(pts.length * .62));
+  for (let k = 0; k < nf; k++) {
+    const si = 1 + Math.floor(Math.random() * forkSpan);
+    let fx = pts[si][0], fy = pts[si][1];
+    const dir = Math.random() < .5 ? -1 : 1;
+    const fp = [[fx, fy]];
+    const segs = 2 + Math.floor(Math.random() * 3);
+    for (let s = 0; s < segs; s++) {
+      fy += 10 + Math.random() * 16;
+      fx += dir * (8 + Math.random() * 15) + (Math.random() * 8 - 4);
+      fp.push([fx, fy]);
+    }
+    const fd = "M" + fp.map(function(p){ return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L");
+    forks += '<path d="' + fd + '" stroke="rgba(226,242,255,.5)" stroke-width="2.2"/>' +
+             '<path d="' + fd + '" stroke="#ffffff" stroke-width="1"/>';
+  }
+  svg.innerHTML =
+    '<path d="' + main + '" stroke="rgba(186,218,255,.30)" stroke-width="8"/>' +
+    '<path d="' + main + '" stroke="rgba(224,240,255,.68)" stroke-width="3"/>' +
+    '<path d="' + main + '" stroke="#ffffff" stroke-width="1.3"/>' + forks;
+  svg.classList.remove("on");
+  void svg.getBoundingClientRect(); /* restart the flicker from frame one */
+  svg.classList.add("on");
+}
 function fireLightningFlash(idx) {
   const lx = (idx != null && STORM_STRIKE_X[idx] != null) ? STORM_STRIKE_X[idx] : 50;
+  try { buildStormBolt(lx); } catch(e) {} /* the bolt is garnish: the flash pair below fires regardless */
   ["lightningFlash", "lightningLift"].forEach(function(id){
     const d = $(id); if (!d) return;
     d.style.setProperty("--lx", lx + "%"); /* this strike's sky position — the flash breaks from there, not everywhere at once */
@@ -2367,6 +2462,11 @@ function fireLightningFlash(idx) {
   const d = document.getElementById(id);
   if (d) d.addEventListener("animationend", function(){ d.classList.remove("on"); });
 });
+/* the storm bolt clears its own class the same way */
+(function(){
+  const d = document.getElementById("stormBolt");
+  if (d) d.addEventListener("animationend", function(){ d.classList.remove("on"); });
+})();
 /* ================= THE POSITIONAL LIGHT RIG =================
    castLight(o) — o = { x, y, rgb, peak, dur, reflect, rim,
    shadow, grade, shape }: light from ONE point of the scene
@@ -5847,7 +5947,7 @@ function detRainVisual(f, foe) {
   const pos = figureCenter(foe);
   const isFire = f.key === "mage";
   const isVoid = f.key === "void";
-  const N = 38; /* CINEMATIC: a denser rain — same delays, same fall window, same strike instant */
+  const N = 58; /* STREAK REALISM: a finer, DENSER rain — the strikes themselves are needles now (see .spike / .fireball), so the count carries the volume — same delays, same fall window, same strike instant, same single damage step */
   for (let i = 0; i < N; i++) {
     const el = detEl(isFire ? "fireball" : (isVoid ? "starshard" : "spike"), pos.x, pos.y);
     if (!isFire) el.style.setProperty("--sc", SPECIAL_COLORS[f.key]); /* spikes in the caster's own color — blue for SKY SPIKES, teal for SKY ARC, violet star-shards for SINGULARITY NOVA's collapsing starfield */
@@ -6060,6 +6160,25 @@ function unfreezeAllAnims() {
    so the barrage lands in three staggered waves across the
    freeze, each wave striking new positions */
 let bzkBoltEls = [];
+/* STREAK REALISM — a thin jagged channel polygon, generated per
+   bolt: an irregular spine (uneven steps, wandering x, ONE hard
+   sideways kink) edged at ±halfW percent of the bolt's box, so
+   the channel itself is only a few px wide and no two bolts
+   share a shape — a lightning channel, not a bolt stamp */
+function boltChannelPoly(halfW) {
+  const n = 5 + (Math.random() * 3 | 0);
+  const kinkAt = 1 + (Math.random() * (n - 2) | 0);
+  const kink = (Math.random() < .5 ? -1 : 1) * (10 + Math.random() * 12);
+  const spine = [];
+  let cx = 50 + (Math.random() * 10 - 5);
+  for (let i = 0; i <= n; i++) {
+    spine.push({ y: (i / n) * 100, x: cx });
+    cx += (Math.random() * 14 - 7) + (i === kinkAt - 1 ? kink : 0);
+  }
+  const pts = spine.map(function(p){ return (p.x - halfW).toFixed(1) + "% " + p.y.toFixed(1) + "%"; });
+  for (let i = n; i >= 0; i--) pts.push((spine[i].x + halfW).toFixed(1) + "% " + spine[i].y.toFixed(1) + "%");
+  return "polygon(" + pts.join(", ") + ")";
+}
 function makeBolts(count) {
   clearBolts();
   const layer = $("bzkLayer"); if (!layer) return;
@@ -6069,12 +6188,13 @@ function makeBolts(count) {
     b.className = "bzkbolt";
     b.style.left = (3 + Math.random() * 90) + "%";
     b.style.top = (1 + Math.random() * 60) + "%";
-    b.style.width = (16 + Math.random() * 26) + "px";
+    b.style.width = (10 + Math.random() * 16) + "px";
     b.style.height = (60 + Math.random() * 112) + "px";
     b.style.transform = "rotate(" + (-26 + Math.random() * 52) + "deg)";
     b.style.animationDelay = (-Math.random() * .22) + "s";
     const main = document.createElement("div");
     main.className = "bzkmain";
+    main.style.clipPath = boltChannelPoly(7);
     b.appendChild(main);
     const forks = 1 + (Math.random() < .6 ? 1 : 0);
     for (let k = 0; k < forks; k++) {
@@ -6082,6 +6202,7 @@ function makeBolts(count) {
       fk.className = "bzkfork";
       fk.style.top = (36 + Math.random() * 24) + "%";
       fk.style.left = (k ? 4 : 46) + "%";
+      fk.style.clipPath = boltChannelPoly(10);
       fk.style.transform = "rotate(" + (k ? (-40 - Math.random() * 20) : (34 + Math.random() * 22)) + "deg)";
       b.appendChild(fk);
     }
