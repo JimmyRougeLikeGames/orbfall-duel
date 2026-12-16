@@ -1071,16 +1071,13 @@
     transform: translate(-50%,-50%); border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, #ffffff 52%, rgba(255,255,255,0) 78%); }
   .bhwrap { position: absolute; pointer-events: none; transform: translate(-50%,-50%); }
-  /* the CAPTURE AREA rim — the visible boundary of the hole's
-     reach: everything orb-like inside this ellipse is taken */
+  /* the CAPTURE AREA — its ellipse geometry only: Jimmy's order
+     (2026-12-16) removed the drawn rim, so this element renders
+     NOTHING (no border, no outline, no fill). The capture AREA
+     itself is unchanged — bhInArea tests the same ellipse
+     (rx 37% / ry 66% of the scene) in blackHoleCapture. */
   .bhcapture { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
-    transform: translate(-50%,-50%); border: 1.5px solid var(--oc); opacity: .26;
-    box-shadow: 0 0 22px 2px var(--ocglow), inset 0 0 34px rgba(0,0,0,.35);
-    animation: bhCapturePulse 1.15s ease-in-out infinite; }
-  @keyframes bhCapturePulse {
-    0%, 100% { opacity: .17; }
-    50% { opacity: .34; }
-  }
+    transform: translate(-50%,-50%); opacity: 0; }
   /* the gravitational lensing shimmer hugging the core's rim */
   .bhlens { position: absolute; left: 50%; top: 50%; width: 198px; height: 198px; border-radius: 50%; pointer-events: none;
     transform: translate(-50%,-50%);
@@ -1095,23 +1092,33 @@
     transform: translate(-50%,-50%);
     background: radial-gradient(circle, #000000 56%, #000000 76%, rgba(0,0,0,.94) 88%, rgba(0,0,0,0) 100%);
     box-shadow: 0 0 34px 10px rgba(0,0,0,.85), 0 0 72px 28px rgba(0,0,0,.5); }
-  /* the accretion disk — segmented identity-color arcs spinning
-     FAST (outer ring .55s/turn, inner counter-ring .38s/turn) */
-  .bhring { position: absolute; left: 50%; top: 50%; width: 174px; height: 174px; margin: -87px 0 0 -87px; border-radius: 50%; pointer-events: none;
-    background: repeating-conic-gradient(from 0deg, var(--oc) 0deg 14deg, rgba(255,255,255,.85) 14deg 17deg, rgba(0,0,0,0) 17deg 30deg);
-    -webkit-mask: radial-gradient(circle, transparent 55%, #000 63%, #000 82%, transparent 90%);
-    mask: radial-gradient(circle, transparent 55%, #000 63%, #000 82%, transparent 90%);
-    filter: drop-shadow(0 0 10px var(--ocglow)); animation: bhSpin .55s linear infinite; }
-  .bhring2 { width: 138px; height: 138px; margin: -69px 0 0 -69px; opacity: .85;
-    background: repeating-conic-gradient(from 40deg, var(--oc) 0deg 22deg, rgba(0,0,0,0) 22deg 40deg);
-    -webkit-mask: radial-gradient(circle, transparent 58%, #000 66%, #000 80%, transparent 88%);
-    mask: radial-gradient(circle, transparent 58%, #000 66%, #000 80%, transparent 88%);
+  /* the accretion disk — a SMOOTH swirling disk of light (Jimmy's
+     order, 2026-12-16: no arcs, no circle graphics): two soft
+     conic-gradient swirl layers with fully gradual color
+     transitions (no hard stops, no segment boundaries), blurred
+     and radially feathered, counter-rotating FAST (outer swirl
+     .55s/turn, inner swirl .38s/turn the other way) around the
+     pitch-black core */
+  .bhring { position: absolute; left: 50%; top: 50%; width: 186px; height: 186px; margin: -93px 0 0 -93px; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(from 0deg, rgba(0,0,0,0) 0deg, var(--ocsoft) 55deg, rgba(0,0,0,0) 125deg, var(--oc) 190deg, rgba(0,0,0,0) 258deg, var(--ocsoft) 322deg, rgba(0,0,0,0) 360deg);
+    -webkit-mask: radial-gradient(circle, transparent 50%, #000 61%, #000 78%, transparent 93%);
+    mask: radial-gradient(circle, transparent 50%, #000 61%, #000 78%, transparent 93%);
+    filter: blur(5px) drop-shadow(0 0 10px var(--ocglow)); animation: bhSpin .55s linear infinite; }
+  .bhring2 { width: 148px; height: 148px; margin: -74px 0 0 -74px; opacity: .8;
+    background: conic-gradient(from 40deg, rgba(0,0,0,0) 0deg, var(--oc) 85deg, rgba(0,0,0,0) 175deg, var(--ocsoft) 255deg, rgba(0,0,0,0) 360deg);
+    -webkit-mask: radial-gradient(circle, transparent 53%, #000 64%, #000 80%, transparent 91%);
+    mask: radial-gradient(circle, transparent 53%, #000 64%, #000 80%, transparent 91%);
+    filter: blur(4px) drop-shadow(0 0 8px var(--ocglow));
     animation: bhSpinRev .38s linear infinite; }
   @keyframes bhSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   @keyframes bhSpinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
   /* orb-light streaks the hole's own pull drags in (spawned by
      blackHoleCapture — the hole's effect, never the environment) */
   .bhstreak { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
+  /* the hole's last mote — the tiny bright dot the self-collapse
+     ends as, in the loser's identity color around a white-hot core
+     (colors set inline from the palette at spawn) */
+  .bhdot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; pointer-events: none; }
 
   /* hand flare — a transient flame glow centred on a point: the
      in-hand conjure flare (fire-hand palm + the off-hand glow above
@@ -2367,6 +2374,17 @@ const sfx = {
     tone(150, 1.3, "sine", .045, 0, 38);
     whoosh(.85, .15, 800, 3600, .55, 2.8);
     noiseBurst(.5, .028, 3000, .8, "highpass");
+  },
+  /* BLACK HOLE SELF-COLLAPSE — the hole swallows itself: a short
+     descending swallow (band sweeping down, a sine gliding down
+     into the floor) ending in a soft pop with a tiny bell tick at
+     the wink-out — same synth palette and master chain */
+  blackHoleCollapse: function(){
+    whoosh(.22, .11, 2600, 300, 0, 3.2);
+    tone(620, .24, "sine", .05, 0, 60);
+    tone(90, .2, "triangle", .06, .02, 34);
+    noiseBurst(.07, .05, 2400, .28, "highpass");
+    bell(1568, .28, .028, .18);
   },
   /* SPECIAL READY — a deep magical chime swell (bot: lower, quieter) */
   specialReady: function(bot){
@@ -7668,8 +7686,10 @@ function beginKneesShade(loser) {
      ~2.1s   done() — the winner call fires, and endMatch lands
              the verdict screen at exactly latch + 3.0s of game
              time (Jimmy's 3-second game-over ruling)
-   The veil and the orb persist past the verdict screen (behind
-   its overlay) and are cleared at the next match start. */
+   Neither the veil nor the hole persists to the verdict: during
+   the self-collapse the veil (and any leftover fall shade)
+   dissolves away, and the hole collapses into a dot and winks
+   out — the loser's spot is clean when the verdict lands. */
 let deathShowEls = [];
 function clearDeathShow() {
   deathShowEls.forEach(function(el){ try { el.remove(); } catch(e) {} });
@@ -7684,7 +7704,8 @@ function fizzleDissolve(loser, clearShade) {
   castLightAtFigure(loser, hexToRgbStr(pal.main), { peak: .35, dur: 1300, reflect: .7, rim: .5, shadow: .3 });
   /* the veil: fades in over the figure as the fizzle burns, so
      the figure dissolves beneath the sparks — and stays, holding
-     the figure gone for the rest of the ending */
+     the figure gone until the hole's self-collapse dissolves the
+     veil itself (collapseBlackHole), leaving the spot clean */
   const veil = document.createElement("div");
   veil.className = "fizzveil";
   veil.style.left = c.x + "px"; veil.style.top = c.y + "px";
@@ -7739,12 +7760,14 @@ function fizzleDissolve(loser, clearShade) {
 /* ================= THE BLACK HOLE (Jimmy's order, 2026-12-16) —
    replaces the shining death orb at the same +1.6s beat and the
    same identity anchor (the loser's figure center, torso height).
-   A pitch-black core with a FAST-spinning accretion disk in the
-   loser's hand-fire color and a lensing shimmer at the rim. Its
-   CAPTURE AREA is an ellipse around the loser's half of the arena
-   (rx 37% of scene width, ry 66% of scene height), drawn on screen
-   as the faint pulsing .bhcapture rim so the reach reads at a
-   glance. EVERY orb / orb effect inside the area is sucked in —
+   A pitch-black core with a FAST-spinning SMOOTH swirling disk
+   in the loser's hand-fire color and a lensing shimmer at the
+   rim — no arcs or circle graphics anywhere (Jimmy's order,
+   2026-12-16). Its CAPTURE AREA is an ellipse around the loser's
+   half of the arena (rx 37% of scene width, ry 66% of scene
+   height); the area is NOT drawn — the .bhcapture element renders
+   nothing and only the bhInArea test enforces the reach. EVERY
+   orb / orb effect inside the area is sucked in —
    in-flight orbs of either side, lingering orb-effect visuals
    (projectiles, trails, burst remnants, orb glows, the fizzle's
    leftover sparks), and row orbs that fall inside it (in practice
@@ -7905,6 +7928,67 @@ function formBlackHole(loser) {
     ], { duration: 480, easing: "ease-out" });
   } catch(e) {}
   blackHoleCapture(loser, wrap, hx, hy, rx, ry, pal);
+  /* THE SELF-COLLAPSE (Jimmy's order, 2026-12-16): just as the
+     streak stream ends (~latch +2.54s), the hole swallows ITSELF —
+     scheduled on game time and animated by WAAPI like every other
+     death-show beat, so gold PAUSE freezes it mid-collapse */
+  schedule(0.94, function(){ collapseBlackHole(loser, wrap, hx, hy, pal); });
+}
+/* the implosion: the whole wrap — black core, smooth swirl disk
+   and lens (the capture rim no longer renders, so there is no rim
+   element to shrink) — shrinks toward its center while its spin
+   accelerates like a draining vortex, ends as a single tiny bright
+   dot in the loser's identity color that holds for a blink, then
+   winks out with a tiny soft pop — wrap and dot both gone before
+   the verdict screen lands at latch +3.0s */
+function collapseBlackHole(loser, wrap, hx, hy, pal) {
+  if (!document.body.contains(wrap)) return; /* a rematch already swept it — nothing to collapse */
+  sfx.blackHoleCollapse(); /* the descending swallow, ending in the soft pop */
+  /* THE BLACK LEFTOVER GOES OUT WITH IT (Jimmy's order, 2026-12-16):
+     the fizzle's veil — the dark remnant that held the fallen figure
+     gone — and any fall shade still over the loser's spot dissolve
+     across this same collapse window (WAAPI fade + game-time
+     removal, so PAUSE freezes the fade like everything else), so
+     when the dot winks out the street where they fell is CLEAN */
+  const remnants = [];
+  Array.prototype.slice.call(document.querySelectorAll("#detLayer .fizzveil")).forEach(function(el){ remnants.push(el); });
+  Array.prototype.slice.call(document.querySelectorAll(".figshade")).forEach(function(el) {
+    const r = el.getBoundingClientRect();
+    if (Math.hypot(r.left + r.width / 2 - hx, r.top + r.height / 2 - hy) < 160) remnants.push(el);
+  });
+  remnants.forEach(function(el) {
+    try {
+      el.animate([
+        { opacity: getComputedStyle(el).opacity },
+        { opacity: 0 }
+      ], { duration: 270, easing: "ease-in", fill: "forwards" });
+    } catch(e) { try { el.style.opacity = "0"; } catch(e2) {} }
+  });
+  schedule(.28, function() {
+    remnants.forEach(function(el) { try { el.remove(); } catch(e) {} }); /* null-safe: clearDeathShow may have swept them first */
+  });
+  try {
+    wrap.animate([
+      { transform: "translate(-50%,-50%) scale(1) rotate(0deg)" },
+      { transform: "translate(-50%,-50%) scale(.45) rotate(200deg)", offset: .45 },
+      { transform: "translate(-50%,-50%) scale(.02) rotate(660deg)" }
+    ], { duration: 200, easing: "cubic-bezier(.6,.05,.85,.4)", fill: "forwards" });
+  } catch(e) {}
+  schedule(.2, function() {
+    if (!document.body.contains(wrap)) return;
+    wrap.remove(); /* the hole itself is gone — only the dot remains */
+    const dot = document.createElement("div");
+    dot.className = "bhdot";
+    dot.style.left = hx + "px"; dot.style.top = hy + "px";
+    dot.style.background = "radial-gradient(circle, #ffffff 0%, #ffffff 34%, " + pal.main + " 62%, " + pal.soft + " 100%)";
+    dot.style.boxShadow = "0 0 10px 3px " + pal.glow + ", 0 0 22px 7px " + pal.glow;
+    $("detLayer").appendChild(dot);
+    deathShowEls.push(dot); /* rematch cleanup (clearDeathShow) still owns it if the wink is mid-flight */
+    schedule(.09, function() {
+      flashAt(hx, hy, pal.main, 54, $("detLayer")); /* the tiny soft pop as it winks out */
+      dot.remove();
+    });
+  });
 }
 function stageDeathShow(loser, done) {
   clearNeedles(loser); /* the dead fighter's needles and wall go with them — no orphaned visuals ride the ending */
