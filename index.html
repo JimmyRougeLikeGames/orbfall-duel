@@ -1105,18 +1105,30 @@
      — spirals into the core and vanishes, the pull strengthening
      over the beat. Anything outside the area, and the whole
      environment (street, rain, dust, motes, light), is untouched. */
-  /* the GONE COVER — EMPTY STREET where the loser stood: layered
-     storm-street gradients over a fully feathered radial falloff
-     (the outer stops fade to transparent, so there is no visible
-     patch edge). --fc is the loser's hand-fire color, set inline
-     by fizzleDissolve for the explosion-light core. */
+  /* the GONE COVER — EMPTY STREET where the loser stood. It is
+     NOT painted anymore: the cover's floor is the matchup's
+     CLEAN PLATE (the .gcplate child — the scene itself with both
+     fighters removed), pixel-aligned over the scene by
+     fizzleDissolve, so the zone carries the street's real
+     texture and no patch can ever read. The painted-gradient
+     covers that came before read as a black oval, then a grey
+     oval (Jimmy's verdicts, 2026-12-16) — a smooth gradient over
+     detailed art always reads as a patch, so the gradients are
+     DELETED, not lightened again. The fully feathered radial
+     mask (outer stops fade to transparent) still hides the
+     cover's edge. --fc is the loser's hand-fire color, set
+     inline by fizzleDissolve for the explosion-light core. */
   .gonecover { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none; opacity: 0; overflow: hidden;
-    background:
-      radial-gradient(ellipse at 50% 88%, rgba(168,192,224,.16) 0%, rgba(168,192,224,.05) 40%, rgba(168,192,224,0) 62%),
-      linear-gradient(180deg, rgba(148,168,196,0) 55%, rgba(168,192,224,.13) 63%, rgba(120,142,172,.05) 71%, rgba(148,168,196,0) 79%),
-      linear-gradient(180deg, rgb(56,68,92) 0%, rgb(66,78,102) 30%, rgb(74,86,110) 55%, rgb(64,74,96) 78%, rgb(46,54,72) 100%);
     -webkit-mask: radial-gradient(ellipse at 50% 50%, #000 52%, rgba(0,0,0,.9) 74%, rgba(0,0,0,.45) 88%, transparent 100%);
     mask: radial-gradient(ellipse at 50% 50%, #000 52%, rgba(0,0,0,.9) 74%, rgba(0,0,0,.45) 88%, transparent 100%); }
+  /* the CLEAN PLATE layer: an <img> of the current matchup's
+     plate, sized to the scene box and offset by fizzleDissolve
+     so its pixels coincide with the scene's own; object-fit:
+     cover renders it through the exact same mapping as
+     #sceneStill. gonePlateTick() copies #sceneStill's drift
+     transform onto it, so the plate rides the still's slow
+     drift and never ghosts against the living scene. */
+  .gonecover .gcplate { position: absolute; pointer-events: none; object-fit: cover; will-change: transform; }
   /* the explosion-light core — white-hot heart burning out
      through the loser's hand-fire color; fizzleDissolve fades it
      out over the fizzle window as the street tones take over */
@@ -8261,10 +8273,69 @@ function beginKneesShade(loser) {
    street, so at the verdict there is no black leftover AND no
    loser figure anywhere; clearDeathShow removes it only when
    the next match starts. */
+/* ==================== CLEAN PLATES (death-show covers) ====================
+   One plate per scene: the scene itself with BOTH fighters
+   removed (real street texture where they stood — produced from
+   each scene's own art, outside-the-figures pixels identical to
+   the scene). The GONE COVER shows the current matchup's plate
+   instead of painted gradients (the black-oval / grey-oval
+   covers Jimmy rejected, 2026-12-16). Keyed exactly like
+   STILL_CENTERS; the branch priority in currentPlateSrc mirrors
+   stageScene's (Misty's still first, then Voidlord's, then
+   Surge's; the BlackJack–Sayj film pairing uses the plate of the
+   approved standing scene the film was shot from). All values
+   are LITERAL asset paths, like every other media table. */
+const PLATE_SRC = {
+  "film": "i-fc28574f87.webp",
+  "misty-sword": "i-4aec62a005.webp",
+  "misty-mage": "i-8d22f297c3.webp",
+  "misty-surge": "i-2d8bd38f9e.webp",
+  "misty-void": "i-5772849f26.webp",
+  "void-sword": "i-76481519d3.webp",
+  "void-mage": "i-d499b273c8.webp",
+  "void-surge": "i-005334ec35.webp",
+  "surge-sword": "i-fe3bd3d516.webp",
+  "surge-mage": "i-1c06507f65.webp"
+};
+function currentPlateSrc() {
+  const pk = S.player && S.player.key, bk = S.bot && S.bot.key;
+  if (!pk || !bk) return PLATE_SRC.film;
+  const mistyOther = pk === "misty" ? bk : (bk === "misty" ? pk : null);
+  if (mistyOther) return PLATE_SRC["misty-" + mistyOther];
+  const voidOther = pk === "void" ? bk : (bk === "void" ? pk : null);
+  if (voidOther) return PLATE_SRC["void-" + voidOther];
+  const surgeOther = pk === "surge" ? bk : (bk === "surge" ? pk : null);
+  if (surgeOther) return PLATE_SRC["surge-" + surgeOther];
+  return PLATE_SRC.film;
+}
+let gonePlateEl = null; /* the live cover's plate layer (set by fizzleDissolve, cleared by clearDeathShow) */
+/* keep the cover's plate glued to the scene: copy #sceneStill's
+   drift transform onto it on the same throttled read windTick
+   uses (the warpDrift cache), so the plate rides the still's
+   slow drift exactly. In the film pairing the still carries no
+   drift (animation: none under the film) and the film itself has
+   no transform — the copied value is empty and the plate sits
+   still over the film's street, geometrically aligned. Runs
+   even in bare mode (one style write per 100ms at most): a
+   rescued loop must not unglue the cover. */
+function gonePlateTick() {
+  if (!gonePlateEl) return;
+  const t = S.gtime;
+  if (warpDriftT < 0 || (t - warpDriftT) >= 0.1) {
+    warpDriftT = t;
+    const still = $("sceneStill");
+    if (still) {
+      const m = window.getComputedStyle(still).transform;
+      warpDrift = (!m || m === "none") ? "" : m;
+    }
+  }
+  if (gonePlateEl.style.transform !== warpDrift) gonePlateEl.style.transform = warpDrift;
+}
 let deathShowEls = [];
 function clearDeathShow() {
   deathShowEls.forEach(function(el){ try { el.remove(); } catch(e) {} });
   deathShowEls = [];
+  gonePlateEl = null;
 }
 function fizzleDissolve(loser, clearShade) {
   const pal = DET_PALETTES[loser.key];
@@ -8273,27 +8344,52 @@ function fizzleDissolve(loser, clearShade) {
   /* one soft breath of real light at the fizzle, in the loser's
      own hand-fire color — the street answers the shining star */
   castLightAtFigure(loser, hexToRgbStr(pal.main), { peak: .35, dur: 1300, reflect: .7, rim: .5, shadow: .3 });
-  /* the GONE COVER (Jimmy's order, 2026-12-16): a street-matched
-     ellipse in #detLayer (the top layer, above the still-matchup
-     wind / hand patches, so nothing can ghost the figure back)
-     that fades in over the figure as the fizzle burns — the
-     character dissolves away WITH the explosion and is GONE. It
-     is painted as empty storm street, its explosion-light core
-     (white + the loser's hand-fire color) burns strong at first
-     and settles out across the fizzle window while the street
-     tones take over beneath the sparks, and it then HOLDS at
-     full opacity for the rest of the ending — the black hole
-     forms over the empty spot and collapseBlackHole does NOT
-     dissolve the cover; clearDeathShow removes it only at the
-     next match start. */
+  /* the GONE COVER (Jimmy's order, 2026-12-16): an ellipse in
+     #detLayer (the top layer, above the still-matchup wind /
+     hand patches, so nothing can ghost the figure back) that
+     fades in over the figure as the fizzle burns — the
+     character dissolves away WITH the explosion and is GONE.
+     Its floor is the matchup's CLEAN PLATE (built below), its
+     explosion-light core (white + the loser's hand-fire color)
+     burns strong at first and settles out across the fizzle
+     window while the plate's real street takes over beneath
+     the sparks, and it then HOLDS at full opacity for the rest
+     of the ending — the black hole forms over the empty spot
+     and collapseBlackHole does NOT dissolve the cover;
+     clearDeathShow removes it only at the next match start. */
   const cover = document.createElement("div");
   cover.className = "gonecover";
   cover.style.left = c.x + "px"; cover.style.top = c.y + "px";
-  cover.style.width = Math.round(c.r.width * 1.3) + "px";
-  cover.style.height = Math.round(c.r.height * 1.06) + "px";
+  const coverW = Math.round(c.r.width * 1.3), coverH = Math.round(c.r.height * 1.06);
+  cover.style.width = coverW + "px";
+  cover.style.height = coverH + "px";
   cover.style.setProperty("--fc", pal.main);
   cover.style.setProperty("--fcsoft", pal.soft);
   cover.style.setProperty("--fcglow", pal.glow);
+  /* THE CLEAN PLATE (2026-12-16): the cover's floor is the
+     matchup's plate — the scene with both fighters removed —
+     laid pixel-aligned over the scene, so the loser is hidden
+     by the street itself, not by paint. Alignment: the plate
+     <img> is sized to the scene box and offset so its top-left
+     corner lands exactly on the box's top-left (the cover's own
+     translate shifts the whole subtree by half the cover, hence
+     the (c − cover/2) terms); object-fit: cover then renders
+     the plate through the same mapping as #sceneStill, and
+     gonePlateTick() keeps its drift transform copied from the
+     still. It goes in FIRST — the streaks and the explosion
+     core draw over it, as they drew over the painted street. */
+  const boxR = $("sceneBox").getBoundingClientRect();
+  const plateImg = document.createElement("img");
+  plateImg.className = "gcplate";
+  plateImg.alt = "";
+  plateImg.setAttribute("aria-hidden", "true");
+  plateImg.src = currentPlateSrc();
+  plateImg.style.width = boxR.width + "px";
+  plateImg.style.height = boxR.height + "px";
+  plateImg.style.left = (boxR.left - (c.x - coverW / 2)) + "px";
+  plateImg.style.top = (boxR.top - (c.y - coverH / 2)) + "px";
+  cover.appendChild(plateImg);
+  gonePlateEl = plateImg;
   const streaks = document.createElement("div");
   streaks.className = "gcstreaks";
   cover.appendChild(streaks);
@@ -9028,6 +9124,7 @@ function loop(ts) {
   try { if (!bareMode) musicWatchdog(); } catch(e) { orbDiag("loop musicWatchdog: " + (e && e.message ? e.message : e)); } /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off); skipped in bare mode */
   try { if (!bareMode) pollLightning(); } catch(e) { orbDiag("loop pollLightning: " + (e && e.message ? e.message : e)); } /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing); skipped in bare mode */
   try { if (!bareMode) windTick(); } catch(e) { orbDiag("loop windTick: " + (e && e.message ? e.message : e)); } /* wind-in-clothes warp for the still pairings — S.gtime-driven, so PAUSE / holds / the Electric freeze hold it mid-gust; a failure here must never break the loop; skipped in bare mode */
+  try { gonePlateTick(); } catch(e) { orbDiag("loop gonePlateTick: " + (e && e.message ? e.message : e)); } /* the death-show clean plate rides the still's drift transform — no-op unless a GONE COVER is live; runs even in bare mode so a rescued loop never unglues the cover */
 }
 setInterval(function(){ loop(performance.now()); }, 50);
 
@@ -9243,6 +9340,16 @@ function resolveMediaURL(u) {
       fetch(u, ctl ? { signal: ctl.signal } : undefined).then(function(r){ return r.arrayBuffer(); }).then(function(){ if (ctlTimer) clearTimeout(ctlTimer); }).catch(function(){ if (ctlTimer) clearTimeout(ctlTimer); });
     } catch(e) {}
   });
+  /* the death-show CLEAN PLATES warm at boot too: one <img> per
+     plate pulls the bytes into cache (data: URIs decode in
+     place; hosted URLs fill the HTTP cache), so the first death
+     of a session never waits on a plate fetch */
+  try {
+    Object.keys(PLATE_SRC).forEach(function(k){
+      const im = new Image();
+      im.src = PLATE_SRC[k];
+    });
+  } catch(e) {}
   } catch(e) { orbDiag("boot warmClips: " + (e && e.message ? e.message : e)); }
 })();
 
