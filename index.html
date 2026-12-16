@@ -3778,7 +3778,7 @@ function shakeFighter(f, big) {
   /* the scene itself takes the hit - a hard jolt toward the victim's side */
   const box = $("sceneBox");
   const amp = big ? 13 : 7;
-  const dir = f.side === "left" ? -1 : 1;
+  const dir = sceneSideOf(f) === "left" ? -1 : 1; /* the jolt leans toward the victim's FIGURE, which in the still pairings can stand on the opposite seat side */
   box.animate([
     { transform:"translate(-50%,-50%) translateX(0)" },
     { transform:"translate(-50%,-50%) translateX(" + (dir * amp) + "px)" },
@@ -4012,7 +4012,19 @@ window.addEventListener("orientationchange", refreshGeoCache);
 function renderHUD() {
   [S.player, S.bot].forEach(function(f){
     if (!f) return;
-    const sfx = f.side === "left" ? "L" : "R";
+    /* the strip belongs to the FIGURE standing on that side of
+       the scene (sceneSideOf), never to the player/bot seat:
+       in the Surge and Voidlord stills the bot's figure stands
+       LEFT and the player's RIGHT, so a seat-keyed strip put
+       the player's name and health over the RIVAL's body and
+       the rival's over the player's — the player read the
+       fighter under his own plate as himself (Jimmy's report
+       2026-12-16: "I picked BlackJack, I end being Surge").
+       Every strip field (HP, shield, recharge, special
+       readout, chips) follows the figure now; the player-only
+       READY / recharge-bar rules below still key on f's
+       identity (isPlayer), so they travel with him. */
+    const sfx = sceneSideOf(f) === "left" ? "L" : "R";
     const hp = Math.max(0, Math.round(f.hp));
     const fill = $("hp" + sfx);
     /* scaleX, not width: the fill composites on the GPU instead of
@@ -8098,8 +8110,15 @@ function startMatch() {
   try { resetClips(); } catch(e) { orbDiag("startMatch resetClips: " + (e && e.message ? e.message : e)); }
   clearDeathShow(); /* no gone cover or black hole from a previous ending survives into a new match */
   try {
-    $("nameL").innerHTML = FIGHTERS[pk].name + '<span class="star">*</span>';
-    $("nameR").textContent = FIGHTERS[bk].name;
+    /* the name plates name the fighters STANDING on each
+       side of the scene (the left plate describes the figure
+       beneath it), and the gold star rides the PLAYER's name
+       wherever his figure stands — in Surge/Voidlord stills
+       that is the RIGHT plate (see renderHUD's side rule) */
+    const leftFighter = sceneSideOf(S.player) === "left" ? S.player : S.bot;
+    const rightFighter = leftFighter === S.player ? S.bot : S.player;
+    $("nameL").innerHTML = leftFighter.name + (leftFighter === S.player ? '<span class="star">*</span>' : '');
+    $("nameR").innerHTML = rightFighter.name + (rightFighter === S.player ? '<span class="star">*</span>' : '');
     ["anchorL","anchorR"].forEach(function(id){ $(id).classList.remove("shielded"); });
     refreshGeoCache(); /* scene/stage geometry cache for the game poll */
     $("toast").classList.remove("show"); toastHideAt = -1;
