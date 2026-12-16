@@ -164,17 +164,20 @@
   .worldBackdrop { position: absolute; top: -8%; left: -8%; width: 116%; height: 116%;
     object-fit: cover; object-position: 50% 50%; display: block; pointer-events: none;
     z-index: 0; }
-  /* ---------- ZONED BATTLE LAYOUT: the screen is three zones
-     over the blurred world backdrop — a TOP ZONE holding ONLY
-     the controls row (clock / gold PAUSE / SOUND), a FILM ZONE
-     in the middle, and a CONTROL ZONE below it (toast, readout,
-     SPECIAL). Each fighter's LIFE strip sits at the TOP OF THE
-     FILM BAND, directly above that fighter — the player's strip
-     over the left fighter, the bot's over the right, side by
-     side (never stacked full-width) — and each side's ORB ROW
-     rides directly under its own strip, over its own fighter.
+  /* ---------- ZONED BATTLE LAYOUT: the screen is four bands
+     in one column over the blurred world backdrop — a TOP ZONE
+     holding ONLY the controls row (clock / gold PAUSE / SOUND),
+     the HUD BAND holding the two LIFE strips side by side, a
+     FILM ZONE in the middle, and a CONTROL ZONE below it
+     (toast, readout, SPECIAL). NO HUD element ever overlaps a
+     fighter (Jimmy's order, 2026-12-16): the life strips live
+     in their own band ABOVE the film zone, never inside the
+     scene — the left strip describes the fighter standing on
+     the left, the right strip the one on the right (never
+     stacked full-width) — and each side's ORB ROW hovers in
+     the scene behind its own fighter's back.
      #stage is the flex column; the film zone flexes to whatever
-     space the two chrome zones leave, and the scene box keeps
+     space the three chrome bands leave, and the scene box keeps
      its 3:2 geometry centered inside it. ---------- */
   #topZone { position: relative; z-index: 38; flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px;
     padding: calc(6px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 2px max(10px, env(safe-area-inset-left, 0px)); }
@@ -584,25 +587,28 @@
      inside it (Jimmy's exception: six small orbs, transform/
      opacity only). The only other continuous motion in the game
      is the scene film. */
-  /* ---------- HUD BAND — rides at the top of the film band:
-     the LIFE BAND only (the two life strips side by side, each
-     directly above its own fighter). The orb stacks no longer
-     flow underneath the strips — they live in the scene behind
-     the fighters (see ORB ROWS above) and the spot under the
-     strips stays empty. The band itself never takes taps. --- */
-  #hudBand { position: absolute; top: 0; left: 0; right: 0; z-index: 9;
-    display: flex; flex-direction: column; gap: 2px; padding: 6px max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+  /* ---------- HUD BAND — its own band of the stage column,
+     between the top zone and the film zone, OUTSIDE the scene
+     (Jimmy's order, 2026-12-16: the HUD never blocks a
+     fighter): the LIFE BAND only (the two life strips side by
+     side, the left strip for the left-standing fighter, the
+     right strip for the right-standing one). The orb stacks
+     live in the scene behind the fighters (see ORB ROWS
+     above). The band is an in-flow flex child of #stage and
+     never takes taps. --- */
+  #hudBand { position: relative; z-index: 9; flex: 0 0 auto; width: 100%;
+    display: flex; flex-direction: column; gap: 2px; padding: 6px max(6px, env(safe-area-inset-right, 0px)) 6px max(6px, env(safe-area-inset-left, 0px)); pointer-events: none; }
   #lifeBand { display: flex; gap: 6px; align-items: flex-start; }
   #lifeBand .plate { flex: 1 1 0; width: auto; }
-  /* the orb band overlays the whole scene — above the anchors,
-     below the life strips' band — and never takes taps itself;
+  /* the orb band overlays the whole scene — above the anchors —
+     and never takes taps itself;
      the row orbs re-enable them. Each stack's column is centered
      on its fighter's back: the left stack at 11.5% of the scene
      width (behind the left fighter, whose back edge sits near
      15%), the right stack mirrored at 88.5%, and both centered
      vertically on torso height (55% of the scene height, so the
-     stack spans shoulder to hip on tall scenes and clears the
-     life strips on short ones) */
+     stack spans shoulder to hip on tall scenes and stays inside
+     the scene on short ones) */
   #orbBand { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
   /* the row's height is capped relative to the SCENE height
      (88% of the orb band, which is the scene box), so a stack
@@ -1303,8 +1309,9 @@
     box-shadow: 0 0 30px 6px var(--fcglow, rgba(140,200,255,.45));
     mix-blend-mode: screen; opacity: 0; }
   /* ---------- LIFE STRIPS — one slim strip per fighter, side
-     by side at the top of the film band, each directly above its
-     own fighter (player left, bot right): line 1 = fighter name
+     by side in the HUD band above the film zone, each on the
+     side where its fighter stands (left strip = left fighter,
+     right strip = right fighter): line 1 = fighter name
      (gold asterisk on the player's) + status chips + HP number,
      ALL INLINE on one row (the HP number and chips are direct
      flex children of the plate — no wrapper line of their own),
@@ -1875,7 +1882,33 @@
       </div>
     </div>
 
-    <!-- ======================= FILM ZONE — life strips ride at its top, over their fighters; the orb stacks hover in the scene behind the fighters' backs ======================= -->
+    <!-- ======================= HUD BAND — the LIFE BAND holds each fighter's life strip on the side where that fighter stands (left strip = left fighter, right strip = right fighter), in its own band ABOVE the film zone so no HUD element ever overlaps a fighter ======================= -->
+    <div id="hudBand">
+      <div id="lifeBand">
+        <div class="plate" id="plateL">
+          <div class="fname" id="nameL">—</div>
+          <span class="hpnum" id="hpNumL"></span>
+          <span class="chips" id="chipsL"></span>
+          <div class="shieldbar"><div class="shieldfill" id="shieldL"></div></div>
+          <div class="shieldread" id="shieldReadL"></div>
+          <div class="hpbar"><div class="hpfill" id="hpL"></div></div>
+          <div class="rechargebar" id="rechargeBarL"><div class="rechargefill" id="rechargeL"></div></div>
+          <div class="specread" id="specL"></div>
+        </div>
+        <div class="plate right" id="plateR">
+          <div class="fname" id="nameR">—</div>
+          <span class="hpnum" id="hpNumR"></span>
+          <span class="chips" id="chipsR"></span>
+          <div class="shieldbar"><div class="shieldfill" id="shieldR"></div></div>
+          <div class="shieldread" id="shieldReadR"></div>
+          <div class="hpbar"><div class="hpfill" id="hpR"></div></div>
+          <div class="rechargebar" id="rechargeBarR"><div class="rechargefill" id="rechargeR"></div></div>
+          <div class="specread" id="specR"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================= FILM ZONE — the scene alone; the orb stacks hover in the scene behind the fighters' backs ======================= -->
     <div id="filmZone">
     <div id="sceneBox">
       <img id="sceneStill" src="i-83f4550582.webp" alt="BlackJack and Sayj standing weaponless in a ruined city street under a stormy sky, magic fire in their raised hands" />
@@ -1965,36 +1998,6 @@
       <svg id="stormBolt" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="anchor" id="anchorL"><div class="shieldfx"></div><div class="rimfx" aria-hidden="true"></div></div>
       <div class="anchor" id="anchorR"><div class="shieldfx"></div><div class="rimfx" aria-hidden="true"></div></div>
-      <!-- HUD BAND — at the top of the film band: the LIFE BAND
-           holds each fighter's life strip directly above that
-           fighter (player left, bot right, side by side). The
-           ORB BAND no longer flows under the strips — it is a
-           sibling overlay below, its stacks hovering in the
-           scene directly behind the fighters' backs -->
-      <div id="hudBand">
-        <div id="lifeBand">
-          <div class="plate" id="plateL">
-            <div class="fname" id="nameL">—</div>
-            <span class="hpnum" id="hpNumL"></span>
-            <span class="chips" id="chipsL"></span>
-            <div class="shieldbar"><div class="shieldfill" id="shieldL"></div></div>
-            <div class="shieldread" id="shieldReadL"></div>
-            <div class="hpbar"><div class="hpfill" id="hpL"></div></div>
-            <div class="rechargebar" id="rechargeBarL"><div class="rechargefill" id="rechargeL"></div></div>
-            <div class="specread" id="specL"></div>
-          </div>
-          <div class="plate right" id="plateR">
-            <div class="fname" id="nameR">—</div>
-            <span class="hpnum" id="hpNumR"></span>
-            <span class="chips" id="chipsR"></span>
-            <div class="shieldbar"><div class="shieldfill" id="shieldR"></div></div>
-            <div class="shieldread" id="shieldReadR"></div>
-            <div class="hpbar"><div class="hpfill" id="hpR"></div></div>
-            <div class="rechargebar" id="rechargeBarR"><div class="rechargefill" id="rechargeR"></div></div>
-            <div class="specread" id="specR"></div>
-          </div>
-        </div>
-      </div>
       <!-- ORB BAND — overlays the scene: each side's 3-orb stack
            hovers directly behind its fighter's back at torso
            height (player's stack left, bot's stack right) -->
