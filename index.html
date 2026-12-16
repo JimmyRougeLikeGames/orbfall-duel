@@ -328,11 +328,17 @@
      the trench coat, the cloak and hood — sat frozen in the
      picture. Each .windpatch is an overlay copy of THE SAME
      scene still (no cutouts, no new imagery: the picture stays
-     the picture), sized to one fighter's zone (47% × 92% of the
-     scene) and pixel-aligned with the base still beneath it —
+     the picture), sized to one fighter's coat-and-cloak zone
+     (47% × 55% of the scene, top at 42% — coats and cloaks
+     only, ZERO overlay over any fighter's head or face) and
+     pixel-aligned with the base still beneath it —
      its background is rendered at the FULL scene-box size with
      the position offset computed in stageWindPatches(), so at
-     zero displacement the patch is invisible. A soft radial
+     zero displacement the patch is invisible. (The
+     background-size there is 100/47 % × 100/55 % of the patch's
+     own box — an earlier extra × 100 double-scaled it to a
+     ~100× magnified near-black smudge of the still: that was
+     the blur bug, now fixed.) A soft radial
      mask (zero well inside the patch rim) blends the warped
      zone into the unwarped base. The warp itself is an inline
      SVG filter (feTurbulence + feDisplacementMap, laterally
@@ -351,8 +357,8 @@
      aligned unwarped copy: pixel-identical, harmless. ------- */
   .windpatch { display: none; position: absolute; z-index: 1; pointer-events: none;
     background-repeat: no-repeat;
-    -webkit-mask-image: radial-gradient(ellipse 64% 60% at 50% 50%, #000 30%, rgba(0,0,0,.55) 56%, transparent 76%);
-    mask-image: radial-gradient(ellipse 64% 60% at 50% 50%, #000 30%, rgba(0,0,0,.55) 56%, transparent 76%); }
+    -webkit-mask-image: radial-gradient(ellipse 64% 62% at 50% 58%, #000 34%, rgba(0,0,0,.55) 58%, transparent 78%);
+    mask-image: radial-gradient(ellipse 64% 62% at 50% 58%, #000 34%, rgba(0,0,0,.55) 58%, transparent 78%); }
   #sceneBox.stillenv .windpatch.on { display: block; }
   #windPatchL { filter: url(#windWarpL); }
   #windPatchR { filter: url(#windWarpR); }
@@ -361,7 +367,8 @@
      fighters' extended hands visibly WORK the conjure; in the
      stills the hands sat frozen. (1) HAND BOB/SWAY: a third,
      smaller aligned-copy patch per fighter (.handpatch, 24% ×
-     36% of the scene) over the extended hand and forearm, warped
+     30% of the scene, mask tightened to hug the hand) over the
+     extended hand and forearm, warped
      by its own SVG displacement and drifted a few px by the poll
      (handTick) on a slow bob/sway that breathes with that
      fighter's cloth gust — hovering, never vibrating. (2) LIVING
@@ -381,8 +388,8 @@
      death show / verdict staging takes the stage. ---------- */
   .handpatch { display: none; position: absolute; z-index: 1; pointer-events: none;
     background-repeat: no-repeat;
-    -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 26%, rgba(0,0,0,.5) 55%, transparent 74%);
-    mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 26%, rgba(0,0,0,.5) 55%, transparent 74%); }
+    -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 24%, rgba(0,0,0,.5) 50%, transparent 70%);
+    mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 24%, rgba(0,0,0,.5) 50%, transparent 70%); }
   #sceneBox.stillenv .handpatch.on { display: block; }
   #handPatchL { filter: url(#windWarpHL); }
   #handPatchR { filter: url(#windWarpHR); }
@@ -3211,11 +3218,15 @@ function positionOrbRows() {
    Two overlay patches (see the stylesheet block) show the SAME
    scene still, pixel-aligned over each fighter's zone, warped
    by the inline SVG wind filters. Geometry constants: a patch
-   covers 47% of the scene width and 92% of its height, centered
-   on the fighter's STILL_CENTERS x and on y=51% (the anchors'
-   own center height), so its top sits at 5%. The background is
-   sized to the FULL scene box (100/47 % × 100/92 % of the
-   patch's own box) and positioned by the percentage rule —
+   covers 47% of the scene width and 55% of its height, centered
+   on the fighter's STILL_CENTERS x, with its top at 42% — it
+   spans scene y 0.42–0.97, coats and cloaks only, with ZERO
+   overlay over any fighter's head or face in any of the five
+   stills. The background is sized to the FULL scene box
+   (100/47 % × 100/55 % of the patch's own box — an earlier
+   extra × 100 double-scaled this to a ~100× magnified smudge
+   of the still: that was the blur bug) and positioned by the
+   percentage rule —
    offset = (patch − image) × p — solved for the patch's scene
    offset, which keeps the copy aligned at any scene size with
    no resize handling. transform-origin is set to the SCENE
@@ -3224,12 +3235,22 @@ function positionOrbRows() {
    exactly as the base still's — the copy rides the still's own
    slow drift and never ghosts against it. STILL_CENTERS values
    are consumed here, never modified. */
-const WIND_PATCH_W = 0.47, WIND_PATCH_H = 0.92, WIND_PATCH_TOP = 0.05;
+const WIND_PATCH_W = 0.47, WIND_PATCH_H = 0.55, WIND_PATCH_TOP = 0.42;
 const WIND_MAXAMP = 5.5; /* px of displacement at a full gust — small, cloth-weight */
 let windActive = false;
 function stageWindPatches(src, cxL, cxR) {
-  const bgSize = (100 / WIND_PATCH_W * 100).toFixed(2) + "% " + (100 / WIND_PATCH_H * 100).toFixed(2) + "%";
+  const bgSize = (100 / WIND_PATCH_W).toFixed(2) + "% " + (100 / WIND_PATCH_H).toFixed(2) + "%";
   const bgPosY = (WIND_PATCH_TOP / (1 - WIND_PATCH_H) * 100).toFixed(2) + "%";
+  /* filterRes safeguard: size each warp filter's raster to the
+     patch's own on-screen pixels so the displacement renders at
+     full sharpness instead of a coarse default grid */
+  try {
+    const sb = $("sceneBox");
+    if (sb) {
+      const fr = Math.round(sb.clientWidth * WIND_PATCH_W * (window.devicePixelRatio || 1)) + " " + Math.round(sb.clientHeight * WIND_PATCH_H * (window.devicePixelRatio || 1));
+      ["windWarpL", "windWarpR"].forEach(function(id) { const f = $(id); if (f) f.setAttribute("filterRes", fr); });
+    }
+  } catch(e) { orbDiag("stageWindPatches filterRes: " + (e && e.message ? e.message : e)); }
   [["windPatchL", cxL], ["windPatchR", cxR]].forEach(function(pair) {
     const el = $(pair[0]); if (!el) return;
     const leftFrac = pair[1] - WIND_PATCH_W / 2;
@@ -3240,7 +3261,7 @@ function stageWindPatches(src, cxL, cxR) {
     el.style.backgroundImage = "url(\"" + src + "\")";
     el.style.backgroundSize = bgSize;
     el.style.backgroundPosition = (leftFrac / (1 - WIND_PATCH_W) * 100).toFixed(2) + "% " + bgPosY;
-    el.style.transformOrigin = ((0.5 - leftFrac) / WIND_PATCH_W * 100).toFixed(2) + "% " + ((0.51 - WIND_PATCH_TOP) / WIND_PATCH_H * 100).toFixed(2) + "%";
+    el.style.transformOrigin = ((0.5 - leftFrac) / WIND_PATCH_W * 100).toFixed(2) + "% " + ((0.5 - WIND_PATCH_TOP) / WIND_PATCH_H * 100).toFixed(2) + "%";
     el.classList.add("on");
   });
   windActive = true;
@@ -3258,9 +3279,12 @@ function hideWindPatches() {
    were. HAND_FIRE_HEX is each fighter's hand-fire color (the
    same values as the game's spill palette: BlackJack blue,
    Sayj orange, Surge teal, Voidlord violet). The hand patch is
-   a smaller aligned copy of the same still (24% × 36% of the
-   scene, centered on the palm) under its own displacement
-   filter; handTick() adds a slow bob/sway translate on top of
+   a smaller aligned copy of the same still (24% × 30% of the
+   scene, centered on the palm, mask tightened to hug the hand)
+   under its own displacement filter; its background-size
+   carries the same × 100 fix as the cloth patches (the
+   double-scaling was the blur bug). handTick() adds a slow
+   bob/sway translate on top of
    the still-drift matrix it shares with the cloth patches, so
    the hand zone hovers over the painted hand without ever
    leaving it. The palm vortex disc rides the same drift via
@@ -3281,13 +3305,22 @@ const STILL_PALMS = {
   "void-surge":  [[0.447, 0.388], [0.592, 0.392]]  /* voidlord vs surge — measured */
 };
 const HAND_FIRE_HEX = { sword: "#6ec1ff", mage: "#ff8a3a", surge: "#2ee6c8", void: "#a55cff" };
-const HAND_PATCH_W = 0.24, HAND_PATCH_H = 0.36;
+const HAND_PATCH_W = 0.24, HAND_PATCH_H = 0.30;
 const HAND_MAXAMP = 3.0; /* px of hand-warp displacement at a full gust — subtler than cloth */
 let handActive = false;
 function stageHandLife(src, pairKey, leftKey, rightKey) {
   const palms = STILL_PALMS[pairKey];
   if (!palms) { hideHandLife(); return; }
-  const bgSize = (100 / HAND_PATCH_W * 100).toFixed(2) + "% " + (100 / HAND_PATCH_H * 100).toFixed(2) + "%";
+  const bgSize = (100 / HAND_PATCH_W).toFixed(2) + "% " + (100 / HAND_PATCH_H).toFixed(2) + "%";
+  /* filterRes safeguard: same full-sharpness raster sizing as
+     the cloth patches, from this patch's own W/H fractions */
+  try {
+    const sb = $("sceneBox");
+    if (sb) {
+      const fr = Math.round(sb.clientWidth * HAND_PATCH_W * (window.devicePixelRatio || 1)) + " " + Math.round(sb.clientHeight * HAND_PATCH_H * (window.devicePixelRatio || 1));
+      ["windWarpHL", "windWarpHR"].forEach(function(id) { const f = $(id); if (f) f.setAttribute("filterRes", fr); });
+    }
+  } catch(e) { orbDiag("stageHandLife filterRes: " + (e && e.message ? e.message : e)); }
   [["handPatchL", palms[0]], ["handPatchR", palms[1]]].forEach(function(pair) {
     const el = $(pair[0]); if (!el) return;
     const leftFrac = pair[1][0] - HAND_PATCH_W / 2, topFrac = pair[1][1] - HAND_PATCH_H / 2;
