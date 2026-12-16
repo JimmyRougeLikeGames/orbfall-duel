@@ -1881,7 +1881,7 @@
     <div id="filmZone">
     <div id="sceneBox">
       <img id="sceneStill" src="i-83f4550582.webp" alt="BlackJack and Sayj standing weaponless in a ruined city street under a stormy sky, magic fire in their raised hands" />
-      <video id="sceneVid" muted loop playsinline preload="auto" aria-hidden="true">
+      <video id="sceneVid" muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true">
         <source src="v-ee54410d3b.mp4" type="video/mp4; codecs=&quot;hvc1.1.6.L93.B0&quot;">
         <source id="sceneVidFallback" src="v-73e8c8d84c.mp4" type="video/mp4">
       </video>
@@ -1985,7 +1985,7 @@
         <div id="bzkBanner"></div>
       </div>
     </div>
-    <video id="vidClip" playsinline preload="auto"></video>
+    <video id="vidClip" playsinline webkit-playsinline preload="auto"></video>
     <audio id="musicEl" preload="auto" loop></audio>
     <audio id="ambEl" preload="auto" loop></audio>
     </div><!-- /filmZone -->
@@ -2059,6 +2059,25 @@
     </div>
   </div>
 </div>
+<script>
+/* BOOT SENTINEL — ES5 only, deliberately parse-safe on any engine.
+   If the main game script has not finished its synchronous boot
+   within 7 seconds (a parse kill, a boot throw, anything), say so
+   on screen instead of leaving a silent picture: the main script
+   sets window.__orbBooted = true as its last boot act. */
+(function(){
+  window.__orbBootTimer = setTimeout(function(){
+    if (window.__orbBooted) return;
+    try {
+      var d = document.createElement("div");
+      d.id = "bootNote";
+      d.setAttribute("style", "position:fixed;left:0;right:0;top:0;z-index:99999;padding:10px 12px;background:rgba(10,10,14,.94);color:#ffd76a;font:13px/1.45 -apple-system,Helvetica,Arial,sans-serif;text-align:center;");
+      d.appendChild(document.createTextNode("Game could not start - please tell Muse: BOOT FAIL"));
+      if (document.body) document.body.appendChild(d);
+    } catch(e) {}
+  }, 7000);
+})();
+</script>
 <script>
 "use strict";
 /* =====================================================================
@@ -3880,7 +3899,7 @@ function stageScene(pk, bk) {
     hideWindPatches(); /* the film's clothes already move — no wind patches */
     hideHandLife(); /* the film's hands already work the conjure — no hand patches or palm vortices */
     sv.classList.remove("hidden");
-    if (!filmFailed) { const p = sv.play(); if (p && p.catch) p.catch(function(){}); }
+    if (!filmFailed && S.screen === "game") { const p = sv.play(); if (p && p.catch) p.catch(function(){}); }
   }
   positionOrbRows();
 }
@@ -9273,6 +9292,20 @@ if (sceneVidEl) {
     sceneVidEl.classList.remove("on");
     refreshStartBtn();
   });
+  /* FULLSCREEN ESCAPE (2026-12-16): if a viewer that ignores
+     playsinline ever tries to hand this film to the native
+     fullscreen player, refuse: exit at once, mark the film failed
+     for the whole session (the still — the approved staging
+     picture — becomes the world, and no code path will call play()
+     on the film again), and leave the evidence on the diag line. */
+  sceneVidEl.addEventListener("webkitbeginfullscreen", function(){
+    filmFailed = true;
+    try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch(e) {}
+    try { sceneVidEl.pause(); } catch(e) {}
+    sceneVidEl.classList.remove("on");
+    refreshStartBtn();
+    orbDiag("FS-BLOCKED: native fullscreen refused - still is the stage");
+  });
   /* with <source> children, a failed source's error fires on the
      SOURCE element, not the video — and the browser silently falls
      through to the next source (HEVC failing over to H.264 is the
@@ -9313,26 +9346,42 @@ if (sceneVidEl) {
       while (sceneVidEl.firstChild) sceneVidEl.removeChild(sceneVidEl.firstChild);
       sceneVidEl.src = objURL;
       sceneVidEl.load();
-      const bp = sceneVidEl.play();
-      if (bp && bp.catch) bp.catch(function(){});
+      /* NO play() here (2026-12-16 fullscreen-hijack fix): the film
+         is first played inside the START DUEL tap, by stageScene —
+         a gesture-less play() on this element is what let hostile
+         webviews hand it to the native fullscreen player at boot */
     }).catch(function(){
       filmFailed = true; /* conversion failed — the still becomes the world */
       sceneVidEl.classList.remove("on");
       refreshStartBtn();
     });
   } else {
-    const sp = sceneVidEl.play();
-    if (sp && sp.catch) sp.catch(function(){});
+    /* NO play() at boot (2026-12-16 fullscreen-hijack fix): with
+       hosted sources the film used to start right here, before any
+       user gesture — in a webview that ignores playsinline that
+       single call presented the native fullscreen player over the
+       start screen and trapped the game behind it. The film now
+       starts inside the START DUEL tap (stageScene, startMatch),
+       exactly like the audio primes. The still is the start
+       screen's stage until then. */
   }
   /* iOS hardening: retry play() on the first pointerdown anywhere if
      the film is still paused (same pattern as the clip player) */
   document.addEventListener("pointerdown", function(){
-    if (sceneVidEl.paused && !filmFailed && !S.paused && !clipJob && !sceneVidEl.classList.contains("hidden")) {
+    if (S.screen === "game" && sceneVidEl.paused && !filmFailed && !S.paused && !clipJob && !sceneVidEl.classList.contains("hidden")) {
       const rp = sceneVidEl.play();
       if (rp && rp.catch) rp.catch(function(){});
     }
   });
   } catch(e) { orbDiag("boot sceneFilm: " + (e && e.message ? e.message : e)); }
+}
+const vidClipEl = $("vidClip");
+if (vidClipEl) {
+  vidClipEl.addEventListener("webkitbeginfullscreen", function(){
+    try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch(e) {}
+    try { vidClipEl.pause(); } catch(e) {}
+    orbDiag("FS-BLOCKED clip: native fullscreen refused");
+  });
 }
 refreshStartBtn();
 
@@ -9359,6 +9408,7 @@ try {
 try { buildOrbRows(); } catch(e) { orbDiag("boot buildOrbRows: " + (e && e.message ? e.message : e)); }
 try { refreshTally(); } catch(e) { orbDiag("boot refreshTally: " + (e && e.message ? e.message : e)); }
 try { refreshSoundBtns(); } catch(e) { orbDiag("boot refreshSoundBtns: " + (e && e.message ? e.message : e)); }
+window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — the failure note never shows */
 </script>
 <div id="diagLine" style="position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom, 0px);z-index:9999;pointer-events:none;text-align:center;font:10px monospace;color:rgba(255,255,255,.55);text-shadow:0 1px 3px #000,0 0 6px #000;padding:2px 6px;"></div>
 </body>
