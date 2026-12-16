@@ -74,8 +74,8 @@
   body.paused .flametongue, body.paused .fxember, body.paused .burnglow,
   body.paused .meltdome, body.paused .meltdrip, body.paused .steamwisp,
   body.paused #bzkOrb .bzkCore, body.paused #bzkOrb .bzkPulse, body.paused .bzkbolt,
-  body.paused .bzkfork, body.paused .bzkring, body.paused .bzkpool, body.paused .bzkbit,
-  body.paused .bzkscorch, body.paused #bzkShock2, body.paused .eleccur .elecspark,
+  body.paused .bzkfork, body.paused .bzkpool, body.paused .bzkbit,
+  body.paused .bzkscorch, body.paused .eleccur .elecspark,
   body.paused .eleccur, body.paused .eleccur .arc, body.paused #bzkFlash,
   body.paused .staticarc, body.paused .cagearc, body.paused .voltcage,
   body.paused .gravwell, body.paused .gravbit, body.paused .voidarm,
@@ -479,7 +479,7 @@
      the right — by fighter identity, never by player/bot side),
      colored in the caster's hand-fire color, running one 1.95s
      CSS keyframe bloom keyed to the detonation sequence: bloom in
-     with the ring, climb up the beam, a hard flash at the 1.45s
+     with the cast bloom, climb up the beam, a hard flash at the 1.45s
      impact, then fade fully out — no residue. Also frozen by
      body.paused. ---------- */
   #gradeVignette { position: absolute; inset: 0; z-index: 2; pointer-events: none;
@@ -745,9 +745,9 @@
      One layer inside the scene band, above the lightning overlays:
      the berserker orb itself (storm-YELLOW electric glass / a
      swirling BLOOD-RED & BLACK vortex with a white-hot core), its
-     countdown numeral, the full-scene flash, the detonation
-     shockwave ring, and the lightning bolts that streak the arena
-     while the Electric Berserker holds its freeze. The electric
+     countdown numeral, the full-scene flash, and the lightning
+     bolts that streak the arena while the Electric Berserker
+     holds its freeze. The electric
      current overlays (.eleccur) ride the fighters' own anchors.
      Transform/opacity only, CSS/WAAPI only — no new film. ------ */
   #bzkLayer { position: absolute; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
@@ -784,13 +784,6 @@
   /* the final three seconds render BIGGER — the numeral looms */
   #bzkCount.final3 { font-size: 80px;
     text-shadow: 0 0 26px rgba(255,40,50,1), 0 0 60px rgba(210,31,44,.8), 0 2px 8px #000; }
-  #bzkShock { position: absolute; left: 50%; top: 51%; width: 130px; height: 130px; margin: -65px 0 0 -65px;
-    border-radius: 50%; border: 5px solid rgba(255,96,82,.92); opacity: 0;
-    box-shadow: 0 0 34px rgba(255,40,40,.6), inset 0 0 34px rgba(255,40,40,.4); }
-  /* the detonation's second, larger, fainter trailing ring */
-  #bzkShock2 { position: absolute; left: 50%; top: 51%; width: 130px; height: 130px; margin: -65px 0 0 -65px;
-    border-radius: 50%; border: 3px solid rgba(255,170,150,.5); opacity: 0;
-    box-shadow: 0 0 22px rgba(255,60,40,.35), inset 0 0 22px rgba(255,60,40,.25); }
   /* a FORKED bolt: the wrapper carries the position, rotation and
      flicker; inside it a main channel (.bzkmain) and 1–2 branch
      forks (.bzkfork) split off the channel — STREAK REALISM:
@@ -812,18 +805,6 @@
   @keyframes boltFlicker {
     0%, 100% { opacity: .95; } 30% { opacity: .22; } 55% { opacity: .9; } 80% { opacity: .38; }
   }
-  /* GRAVITATIONAL LENSING — thin bright rings riding the vortex
-     orb, counter-rotating and shimmering, so the bomb reads as
-     bending the arena's light (a bright notch segment makes each
-     rotation visible) */
-  .bzkring { position: absolute; border-radius: 50%; pointer-events: none; }
-  .bzkring.r1 { inset: -17%; border: 2px solid rgba(255,110,110,.55); border-top-color: #ffe9e9;
-    box-shadow: 0 0 14px rgba(255,60,60,.5), inset 0 0 14px rgba(255,60,60,.28);
-    animation: bzkRingSpin 7s linear infinite reverse, bzkRingShimmer 1.7s ease-in-out infinite alternate; }
-  .bzkring.r2 { inset: -32%; border: 1px solid rgba(255,170,160,.3); border-bottom-color: rgba(255,230,225,.85);
-    animation: bzkRingSpin 11.5s linear infinite, bzkRingShimmer 2.3s ease-in-out infinite alternate-reverse; }
-  @keyframes bzkRingSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-  @keyframes bzkRingShimmer { from { opacity: .55; } to { opacity: 1; } }
   /* the ground light-pools that flare under both fighters at each
      electric flash — brightness layers in the berserker layer,
      never extra flash pulses */
@@ -845,7 +826,6 @@
      freeze: a crackling rim over the body, arcing bolts across it,
      and a rapid jitter of its own */
   .eleccur { position: absolute; inset: -5% -9%; border-radius: 50%; pointer-events: none; z-index: 7;
-    border: 2px solid rgba(255,240,150,.9);
     box-shadow: 0 0 24px rgba(255,220,40,.85), inset 0 0 30px rgba(255,220,40,.45);
     animation: elecJitter .1s steps(2, end) infinite; }
   .eleccur .arc { position: absolute; width: 10px; height: 52px; pointer-events: none;
@@ -877,7 +857,7 @@
   /* ---------- FX LAYER ---------- */
   #fxLayer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
   /* DETONATION LAYER — the special's fast visual sequence (the
-     ring around the caster, the beam up, the rain on the victim)
+     light bloom around the caster, the beam up, the rain on the victim)
      lives on its OWN layer, above every other in-play layer (the
      clip film, the fx layer) and below only the PAUSE veil and
      the end/start overlays. translateZ(0) forces the layer to
@@ -1209,10 +1189,10 @@
     transform: translate(-50%,-50%); will-change: transform, opacity; opacity: 0; }
   /* DETONATION SEQUENCE EFFECTS — Jimmy's final ruling
      (2026-12-14): when a special fires the orbs stop, and in
-     #detLayer a FAST sequence plays — (1) a
-     ring of SEE-THROUGH fire surrounds the CASTER in the color
-     of the fire in their hands (BlackJack blue #6ec1ff, Sayj
-     orange #ff8a3a), (2) a beam of light shoots UP from the
+     #detLayer a FAST sequence plays — (1) light
+     blooms around the CASTER in the color of the fire in their
+     hands (BlackJack blue #6ec1ff, Sayj orange #ff8a3a), with a
+     pool of light at their feet, (2) a beam of light shoots UP from the
      caster, (3) the caster's power RAINS on the victim — spikes
      for SKY SPIKES, fire for SKY FIRE. The whole sequence runs
      ~1.2–1.5s; only the orbs stop while it plays. One-shot WAAPI elements
@@ -1237,20 +1217,6 @@
   .burst.fire { background: radial-gradient(circle, #fff3b0 0%, #ffb03a 34%, rgba(255,90,20,.4) 62%, transparent 75%); }
   /* the ONE big central burst on the victim at the strike moment */
   .burst.bigburst { width: 170px; height: 170px; margin: -85px 0 0 -85px; }
-  /* the ring of translucent fire around the caster: a soft-banded
-     annulus (transparent heart, glowing rim) plus a wide halo —
-     screen-blended so the fighter shows THROUGH the flames */
-  .firering { width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%;
-    background: radial-gradient(circle, transparent 50%, var(--fcsoft, rgba(140,200,255,.32)) 66%, var(--fc, #8fd0ff) 84%, transparent 97%);
-    box-shadow: 0 0 46px 12px var(--fcglow, rgba(140,200,255,.45)), inset 0 0 46px 8px var(--fcglow, rgba(140,200,255,.45));
-    mix-blend-mode: screen; }
-  .ringhalo { width: 430px; height: 430px; margin: -215px 0 0 -215px; border-radius: 50%;
-    background: radial-gradient(circle, transparent 52%, var(--fcsoft, rgba(140,200,255,.32)) 76%, transparent 95%);
-    mix-blend-mode: screen; }
-  /* small flame tongues licking up around the ring's rim */
-  .ringember { width: 16px; height: 30px; margin: -15px 0 0 -8px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
-    background: radial-gradient(circle at 50% 78%, #ffffff 0%, var(--fc, #8fd0ff) 48%, transparent 80%);
-    filter: drop-shadow(0 0 6px var(--fc, #8fd0ff)); mix-blend-mode: screen; }
   /* the beam: a column of light rising from the caster to the
      top of the arena — anchored at its base point (the element's
      box extends upward from the caster, and the WAAPI scaleY
@@ -1267,20 +1233,12 @@
     background: radial-gradient(circle, #ffffff 0%, var(--fc, #8fd0ff) 42%, transparent 72%);
     mix-blend-mode: screen; }
   /* ---------- CINEMATIC DETONATION PASS (the specials' movie
-     grade, same 1.45s window, same delays): the RUNIC RING — a
-     segmented arcane ring counter-rotating inside the fire ring —
-     and the GROUND POOL of light at the caster's feet (phase 1);
-     the beam's white-hot CORE, its upward-streaming PARTICLES and
-     the SKY BLOOM where the pillar leaves the frame (phase 2);
-     motion TRAILS behind the rain's strikes (phase 3); and the
-     ground SHOCKWAVE that rolls out from the victim at the
-     impact. All one-shot WAAPI through detEl / detAnim, all
-     transform/opacity. ---------- */
-  .runering { width: 348px; height: 348px; margin: -174px 0 0 -174px; border-radius: 50%;
-    background: repeating-conic-gradient(from 0deg, var(--fc, #8fd0ff) 0deg 7deg, rgba(0,0,0,0) 7deg 18deg);
-    -webkit-mask: radial-gradient(circle, transparent 63%, #000 66%, #000 76%, transparent 79%);
-    mask: radial-gradient(circle, transparent 63%, #000 66%, #000 76%, transparent 79%);
-    filter: drop-shadow(0 0 10px var(--fcglow, rgba(140,200,255,.45))); mix-blend-mode: screen; opacity: 0; }
+     grade, same 1.45s window, same delays): the GROUND POOL of
+     light at the caster's feet (phase 1); the beam's white-hot
+     CORE, its upward-streaming PARTICLES and the SKY BLOOM where
+     the pillar leaves the frame (phase 2); and motion TRAILS
+     behind the rain's strikes (phase 3). All one-shot WAAPI
+     through detEl / detAnim, all transform/opacity. ---------- */
   .groundpool { width: 380px; height: 96px; margin: -48px 0 0 -190px; border-radius: 50%;
     background: radial-gradient(ellipse at 50% 50%, var(--fc, #8fd0ff) 0%, var(--fcsoft, rgba(140,200,255,.32)) 46%, transparent 72%);
     mix-blend-mode: screen; opacity: 0; }
@@ -1304,10 +1262,6 @@
   .firetrail { width: 7px; height: 96px; margin: -48px 0 0 -3.5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
     background: linear-gradient(180deg, rgba(255,60,10,0), rgba(255,106,42,.4) 55%, rgba(255,196,90,.85));
     filter: drop-shadow(0 0 5px rgba(255,110,40,.6)); opacity: 0; }
-  .shockring { width: 360px; height: 100px; margin: -50px 0 0 -180px; border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 50%, transparent 55%, var(--fc, #8fd0ff) 78%, transparent 96%);
-    box-shadow: 0 0 30px 6px var(--fcglow, rgba(140,200,255,.45));
-    mix-blend-mode: screen; opacity: 0; }
   /* ---------- LIFE STRIPS — one slim strip per fighter, side
      by side in the HUD band above the film zone, each on the
      side where its fighter stands (left strip = left fighter,
@@ -1647,12 +1601,8 @@
     animation: voidArmSpin 1.8s linear infinite; }
   @keyframes voidArmPulse { from { transform: scale(.94); } to { transform: scale(1.07); } }
   @keyframes voidArmSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-  /* SINGULARITY NOVA detonation identity — the accretion ring,
-     the gravity column, the collapsing starfield and the nova burst */
-  .firering.accretion { background: conic-gradient(from 0deg, rgba(165,92,255,0) 0deg, rgba(196,141,255,.85) 55deg, rgba(255,255,255,.95) 88deg, rgba(165,92,255,.3) 150deg, rgba(165,92,255,0) 215deg, rgba(150,80,255,.75) 305deg, rgba(165,92,255,0) 360deg);
-    -webkit-mask: radial-gradient(circle, transparent 52%, #000 64%, #000 88%, transparent 97%);
-    mask: radial-gradient(circle, transparent 52%, #000 64%, #000 88%, transparent 97%);
-    box-shadow: 0 0 46px 12px var(--fcglow, rgba(165,92,255,.45)); }
+  /* SINGULARITY NOVA detonation identity — the gravity column,
+     the collapsing starfield and the nova burst */
   .beam.gravitycol { background: linear-gradient(90deg, transparent, rgba(120,50,255,.4) 33%, #e9d5ff 46%, #0a0218 50%, #e9d5ff 54%, rgba(120,50,255,.4) 67%, transparent);
     filter: drop-shadow(0 0 18px rgba(165,92,255,.8)); }
   .beamdebris { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 2px;
@@ -2006,12 +1956,10 @@
         <div class="orbRow right" id="rowR"></div>
       </div>
       <!-- BERSERKER LAYER — the wild event orbs pop in here, mid-arena
-           between the fighters: the orb, its countdown numeral, the
-           scene flash and the detonation shockwave (bolts are added
-           by the Electric Berserker for the length of its freeze) -->
+           between the fighters: the orb, its countdown numeral and
+           the scene flash (bolts are added by the Electric Berserker
+           for the length of its freeze) -->
       <div id="bzkLayer" aria-hidden="true">
-        <div id="bzkShock"></div>
-        <div id="bzkShock2"></div>
         <div id="bzkOrb"><div class="bzkPulse"><div class="bzkCore"></div></div></div>
         <div id="bzkCount"></div>
         <div id="bzkFlash"></div>
@@ -2077,7 +2025,7 @@
     <div class="tally" id="tallyLine">WINS <b>0</b> · LOSSES <b>0</b> · DRAWS <b>0</b></div>
     <button id="soundBtn" type="button">SOUND: ON</button>
     <div class="musicCredit">'Goliath' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au</div>
-    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be grabbed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Swipe one of your orbs toward your rival to launch it — press it, drag it toward the other fighter and let it fly; a plain tap won't fire it, and a short or wrong-way drag settles back into place. A launched orb floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. There is no meter to fill and no fuse countdown. Each special runs on a straight 60-second recharge, counted down in the life strip above its fighter — yours shows in your strip, the rival's in its strip — and both specials start the match on recharge, so the first press only becomes available when the first 60 seconds have run out. When your special shows READY, press SPECIAL and it fires at once: every orb stops where it hangs, a ring of see-through fire surrounds the caster in the color of the fire in their hands — blue for BlackJack, orange for Sayj — a beam of light shoots up into the sky, and the caster's power rains down on the rival, all in about a second and a half, while the match clock keeps running. The instant the rain strikes, the hit lands — one whole chunk off the rival's health bar in a single step — and the orbs fly on. Firing starts a fresh 60-second recharge for the caster, counted down in their strip before the special can fire again, and the rival lives by exactly the same rule. BlackJack's SKY SPIKES strike for one critical hit of 45, the heaviest single hit in the game, while spikes of light rain down. Sayj's SKY FIRE hits for 33 as the fire strikes, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off, while fire rains down. First to zero health loses, or most health wins when the 7:00 clock runs out — and when the battle ends, the narrator announces the winner by name.</div>
+    <div class="howto">Live action from the first second: the duel runs in real time for the full 7:00, and your rival is playing the whole time too. Your orbs hover behind your fighter's back — three at a time, dealt at random, and a spent slot's replacement is ready four and a half seconds later: a fresh orb fizzles in, and it can only be grabbed once the fizzle settles and the orb comes alive, glowing and bubbling in its family color. The orbs run on a color scheme: RED orbs are attack, BLUE orbs are defense, WHITE orbs are healing, BLACK orbs steal health and destroy orbs. The bot's orbs hover behind its back and show exactly what it holds, face-up. Swipe one of your orbs toward your rival to launch it — press it, drag it toward the other fighter and let it fly; a plain tap won't fire it, and a short or wrong-way drag settles back into place. A launched orb floats to your fighter's fire hand, flares there with the other hand hovering over it, then flies off: red orbs streak at your rival, black orbs drain its health into yours and shatter the orbs in its row, while blue and white orbs wrap your own fighter. Stuns lock a fighter's hands — no orb can be used until it wears off. There is no meter to fill and no fuse countdown. Each special runs on a straight 60-second recharge, counted down in the life strip above its fighter — yours shows in your strip, the rival's in its strip — and both specials start the match on recharge, so the first press only becomes available when the first 60 seconds have run out. When your special shows READY, press SPECIAL and it fires at once: every orb stops where it hangs, light blooms around the caster in the color of the fire in their hands — blue for BlackJack, orange for Sayj — a beam of light shoots up into the sky, and the caster's power rains down on the rival, all in about a second and a half, while the match clock keeps running. The instant the rain strikes, the hit lands — one whole chunk off the rival's health bar in a single step — and the orbs fly on. Firing starts a fresh 60-second recharge for the caster, counted down in their strip before the special can fire again, and the rival lives by exactly the same rule. BlackJack's SKY SPIKES strike for one critical hit of 45, the heaviest single hit in the game, while spikes of light rain down. Sayj's SKY FIRE hits for 33 as the fire strikes, and the victim burns, losing 3 health a second for 4 seconds: 45 in all, and a white cleanse orb can wash the burn off, while fire rains down. First to zero health loses, or most health wins when the 7:00 clock runs out — and when the battle ends, the narrator announces the winner by name.</div>
   </div>
 
   <!-- ======================= END ======================= -->
@@ -3020,9 +2968,9 @@ function castLightAtFigure(f, rgb, opts) {
    side of the scene lights up in their hand-fire color: one radial
    glow centered on the caster's TRUE FIGURE (identity anchors —
    BlackJack at the left figure, Sayj at the right — the same rule
-   the ring/beam/rain follow, so it is correct whichever fighter
+   the bloom/beam/rain follow, so it is correct whichever fighter
    the player picked). Started by a class at detonation start; the
-   1.95s CSS keyframe blooms with the ring, climbs up the beam,
+   1.95s CSS keyframe blooms with the cast, climbs up the beam,
    flashes hard at the 1.45s impact and fades out by ~1.95s, then
    the class comes off — no residue, and back-to-back specials each
    get their own clean run in their own color and position. ------ */
@@ -3439,15 +3387,15 @@ function fighterEl(f){ return $(f.side === "left" ? "anchorL" : "anchorR"); }
    always "left", the bot always "right"), so the two disagree
    whenever the player picks Sayj. The detonation presentation and
    the scene-layer buckle / knees treatments anchor HERE, keyed by
-   fighter identity, so the ring always surrounds the real caster
-   and the rain always falls on the real victim. (Orb-path
+   fighter identity, so the detonation light always surrounds the
+   real caster and the rain always falls on the real victim. (Orb-path
    positioning keeps fighterEl — untouched.) */
 /* ============================ SIDE RESOLUTION (SURGE) ============================
    Which fighter stands LEFT / RIGHT in the ACTIVE scene is now a
    per-match fact: in the living-scene film BlackJack stands left
    and Sayj right, but in both Surge matchup stills Surge stands
    LEFT and his opponent RIGHT. Every figure-anchored lookup —
-   the detonation ring / beam / rain, the spill glow, the death
+   the detonation bloom / beam / rain, the spill glow, the death
    show and buckle (figureCenter / figureEl), the hand anchors
    and the orb clusters behind the fighters' backs — resolves
    through sceneSideOf, so a fighter's visuals always land on
@@ -3483,7 +3431,7 @@ function figureCenter(f){ return centerOf(figureEl(f)); }
    center-x fractions — the film defaults (0.27 / 0.73) for the
    BlackJack–Sayj pairing, which keeps its anchors, rows and hand
    points completely unchanged. Everything figure-derived reads
-   these or the live anchor boxes: the detonation ring / beam /
+   these or the live anchor boxes: the detonation bloom / beam /
    rain, the figure shade, the rim light, the spill / reflection,
    the black hole (all via figureEl / figureCenter), the orb rows
    (15.5% of scene width behind each figure's back) and the hand
@@ -5456,22 +5404,12 @@ function syncMirageVisual(f) {
   else if (!armed && f.mirageEl) detachMirageVisual(f);
 }
 
-/* a violet IMPLOSION at a point: a ring collapses inward onto a
-   black heart, motes spiral in with it, and a dark flash eats the
-   light — the void's signature punctuation (Singularity Blast's
-   strike, the swallows of Matter Absorption and Event Horizon) */
+/* a violet IMPLOSION at a point: motes spiral inward onto a
+   black heart, and a dark flash eats the light — the void's
+   signature punctuation (Singularity Blast's strike, the swallows
+   of Matter Absorption and Event Horizon). The collapsing ring
+   that once framed it is gone — light only (2026-12-16). */
 function voidImplode(x, y, layer) {
-  const ring = fxEl("shockring", x, y, layer);
-  ring.style.setProperty("--fc", "#a55cff");
-  ring.style.setProperty("--fcsoft", "rgba(165,92,255,.32)");
-  ring.style.setProperty("--fcglow", "rgba(165,92,255,.45)");
-  ring.style.width = "240px"; ring.style.height = "240px"; ring.style.margin = "-120px 0 0 -120px";
-  fxAnim(ring, [
-    { transform: "scale(1.25)", opacity: 0 },
-    { transform: "scale(.8)", opacity: .95, offset: .3 },
-    { transform: "scale(.12)", opacity: 1, offset: .78 },
-    { transform: "scale(.05)", opacity: 0 }
-  ], { duration: 480, easing: "cubic-bezier(.5,0,.8,.4)" });
   const heart = fxEl("flash", x, y, layer);
   heart.style.width = "90px"; heart.style.height = "90px";
   heart.style.background = "radial-gradient(circle, #000 30%, rgba(40,10,90,.85) 62%, rgba(165,92,255,0) 78%)";
@@ -6270,27 +6208,9 @@ function resolveOrb(f, foe, orb, done) {
       f.overUntil = S.gtime + orb.a;
       castLightAtFigure(foe, "46,230,200", { peak: .6, dur: 600, reflect: .7, rim: .7, shadow: .35 }); /* the row-shatter blast burns teal over the victim */
       const ocFig = figureCenter(foe);
-      const ocRing = fxEl("shockring", ocFig.x, ocFig.y + ocFig.r.height * .42);
-      ocRing.style.setProperty("--fc", "#2ee6c8");
-      ocRing.style.setProperty("--fcsoft", "rgba(46,230,200,.32)");
-      ocRing.style.setProperty("--fcglow", "rgba(46,230,200,.45)");
-      fxAnim(ocRing, [
-        { transform: "scale(.28)", opacity: 0 },
-        { transform: "scale(.62)", opacity: .9, offset: .22 },
-        { transform: "scale(1.55)", opacity: 0 }
-      ], { duration: 560, easing: "ease-out" });
-      /* a second shockwave rolls out a beat behind the first, a
-         teal light-wash blooms over the victim's side, and the
-         arena takes the blast's weight */
-      const ocRing2 = fxEl("shockring", ocFig.x, ocFig.y + ocFig.r.height * .42);
-      ocRing2.style.setProperty("--fc", "#2ee6c8");
-      ocRing2.style.setProperty("--fcsoft", "rgba(46,230,200,.32)");
-      ocRing2.style.setProperty("--fcglow", "rgba(46,230,200,.45)");
-      fxAnim(ocRing2, [
-        { transform: "scale(.2)", opacity: 0 },
-        { transform: "scale(.55)", opacity: .8, offset: .22 },
-        { transform: "scale(1.35)", opacity: 0 }
-      ], { duration: 560, delay: 130, easing: "ease-out", fill: "backwards" });
+      /* the shock-blast's twin shockwave rings are gone (light
+         only, 2026-12-16): the teal flare bloom and the arena's
+         shake carry the blast, and the shatter itself is unchanged */
       handFlareAt(ocFig.x, ocFig.y, "#2ee6c8", 320, 1.6, 560);
       shakeStage(210, 5);
       let ocBlasted = 0;
@@ -6608,7 +6528,7 @@ function tickRecharges(dt) {
 }
 /* THE DETONATION (Jimmy's final ruling, 2026-12-14 evening —
    "No — the orbs stop from the cast of the special to the end of
-   the special's impact", with the ring, the beam up, and the
+   the special's impact", with the bloom, the beam up, and the
    special raining down kept): the press FIRES the special and,
    for one short tight window (~1.2–1.5s — NOT the old 3.6s):
      - ALL ORBS STOP (see stopOrbsForDetonation): in-flight orbs
@@ -6621,7 +6541,7 @@ function tickRecharges(dt) {
      - The sequence plays fast in #detLayer, the dedicated top
        layer nothing can cover, in the same shape for both
        specials and both sides — only the color and the rain
-       differ: (1) the fire ring surrounds the CASTER in the color
+       differ: (1) light blooms around the CASTER in the color
        of the fire in their hands — BlackJack blue #6ec1ff, Sayj
        orange #ff8a3a; (2) the beam of light shoots UP from the
        caster; (3) the caster's power RAINS DOWN on the victim —
@@ -6699,7 +6619,7 @@ function startDetonation(f) {
   pop(cc.x, cc.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", SPECIAL_COLORS[f.key], 23, $("detLayer"));
   playSpecialSound(f);      /* the caster's cinematic sound starts at the cast — its internal beats carry the sync to the impact */
   startSpillGlow(f);        /* the caster's light spills over their side of the scene for the whole sequence */
-  detRingVisual(f);         /* the sequence starts: the ring surrounds the caster... */
+  detRingVisual(f);         /* the sequence starts: light blooms around the caster... */
   detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
   detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
   stopOrbsForDetonation();  /* the orbs stop from this instant until the impact */
@@ -6750,17 +6670,10 @@ function detImpact(f, foe) {
      the chunk — reflection under the victim, the victim's rim
      strongest, a breath of far-side shadow, the grade deepening */
   castLightAtFigure(foe, hexToRgbStr(SPECIAL_COLORS[f.key]), { peak: .9, dur: 700, reflect: .9, rim: 1, shadow: .5, grade: .8 });
-  /* CINEMATIC IMPACT: a shockwave ring rolls out across the
-     ground from the victim's feet and debris / embers burst off
-     the figure — all at the strike instant, in step with the
-     cinematic sound's 1.450s impact peak */
-  const sw = detEl("shockring", vc.x, vc.y + vc.r.height * .42);
-  detPalette(sw, f.key);
-  detAnim(sw, [
-    { transform: "scale(.28)", opacity: 0 },
-    { transform: "scale(.62)", opacity: .9, offset: .22 },
-    { transform: "scale(1.55)", opacity: 0 }
-  ], { duration: 560, easing: "ease-out" });
+  /* CINEMATIC IMPACT: debris / embers burst off the figure at
+     the strike instant, in step with the cinematic sound's
+     1.450s impact peak (the impact shockwave ring is gone —
+     light only, Jimmy's order 2026-12-16) */
   sparkBurst(vc.x, vc.y, DET_PALETTES[f.key].main, 14, 175, $("detLayer"));
   if (f.key === "mage") emberBurst(vc.x, vc.y, 9, $("detLayer"));
   shakeStage(230, 8); /* a short, hard jolt — the heaviest hit in the game, a hair weightier, still tight */
@@ -6773,7 +6686,7 @@ function detImpact(f, foe) {
   /* WALLS vs SPECIALS: a wall standing on the victim at the impact
      eats the ENTIRE hit — no damage, no Sky Fire burn — and is
      consumed doing it. The sequence itself played in full (orbs
-     stopped, ring, beam, rain, cinematic sound); only the impact
+     stopped, bloom, beam, rain, cinematic sound); only the impact
      is negated. */
   if (wallStanding(foe)) {
     const wkind = foe.wall.kind;
@@ -6929,34 +6842,12 @@ function shakeStage(dur, mag) {
    live underneath the whole time. */
 function detRingVisual(f) {
   const c = figureCenter(f);
-  const halo = detEl("ringhalo", c.x, c.y);
-  detPalette(halo, f.key);
-  detAnim(halo, [
-    { transform: "scale(.8)", opacity: 0 },
-    { transform: "scale(1)", opacity: .5, offset: .22 },
-    { transform: "scale(1.05)", opacity: .4, offset: .6 },
-    { transform: "scale(1.08)", opacity: 0 }
-  ], { duration: 900, easing: "ease-out" });
-  const ring = detEl(f.key === "void" ? "firering accretion" : "firering", c.x, c.y);
-  detPalette(ring, f.key);
-  detAnim(ring, [
-    { transform: "rotate(0deg) scale(.82)", opacity: 0 },
-    { transform: "rotate(7deg) scale(1.02)", opacity: 1, offset: .18 },
-    { transform: "rotate(16deg) scale(.98)", opacity: .9, offset: .55 },
-    { transform: "rotate(24deg) scale(1)", opacity: 0 }
-  ], { duration: 750, easing: "ease-in-out" });
-  /* CINEMATIC: a RUNIC ring ignites inside the fire ring,
-     counter-rotating against it, and a pool of light gathers on
-     the ground at the caster's feet — bigger presence, same
-     ~0.9s life as the halo it rides with */
-  const rune = detEl("runering", c.x, c.y);
-  detPalette(rune, f.key);
-  detAnim(rune, [
-    { transform: "rotate(0deg) scale(.86)", opacity: 0 },
-    { transform: "rotate(-9deg) scale(1)", opacity: .95, offset: .22 },
-    { transform: "rotate(-22deg) scale(1.01)", opacity: .8, offset: .6 },
-    { transform: "rotate(-34deg) scale(1.03)", opacity: 0 }
-  ], { duration: 900, easing: "ease-in-out" });
+  /* LIGHT ONLY (Jimmy's order, 2026-12-16): every ring and arc
+     graphic is gone from the detonation — the caster's beat is
+     carried by the light itself: a pool of light gathers on the
+     ground at the caster's feet while the castLight rig and the
+     spill glow burn around the figure, on the same timeline as
+     ever (nothing retimed) */
   const pool = detEl("groundpool", c.x, c.y + c.r.height * .46);
   detPalette(pool, f.key);
   detAnim(pool, [
@@ -6965,17 +6856,6 @@ function detRingVisual(f) {
     { transform: "scale(1.12)", opacity: .42, offset: .62 },
     { transform: "scale(1.2)", opacity: 0 }
   ], { duration: 950, easing: "ease-out" });
-  for (let i = 0; i < 26; i++) {
-    const ang = (i / 20) * Math.PI * 2 + rnd(-.18, .18);
-    const rad = rnd(128, 152);
-    const e = detEl("ringember", c.x + Math.cos(ang) * rad, c.y + Math.sin(ang) * rad);
-    detPalette(e, f.key);
-    detAnim(e, [
-      { transform: "translate(0,0) scale(.6)", opacity: 0 },
-      { transform: "translate(" + rnd(-6, 6).toFixed(0) + "px," + rnd(-17, -7).toFixed(0) + "px) scale(1.15)", opacity: .95, offset: .3 },
-      { transform: "translate(" + rnd(-11, 11).toFixed(0) + "px," + rnd(-36, -22).toFixed(0) + "px) scale(.7)", opacity: 0 }
-    ], { duration: rnd(480, 760), delay: rnd(0, 120), easing: "ease-out" });
-  }
 }
 /* PHASE 2 — THE BEAM: a straight column of glowing light in the
    caster's color shoots up into the air from the caster, placed
@@ -7201,17 +7081,15 @@ function showBzkOrb(kind) {
     const cnt = $("bzkCount");
     cnt.textContent = String(BZK_VORTEX_COUNT);
     cnt.classList.add("on");
-    /* CINEMATIC PASS — the gravitational lensing rings ride the
-       orb for the whole countdown (swept in hideBzkOrb) */
-    const r1 = document.createElement("div"); r1.className = "bzkring r1"; orb.appendChild(r1);
-    const r2 = document.createElement("div"); r2.className = "bzkring r2"; orb.appendChild(r2);
+    /* the vortex orb rides bare now — its gravitational lensing
+       rings are gone (light only, Jimmy's order 2026-12-16); the
+       swirling core and its pulse carry the countdown */
   }
 }
 function hideBzkOrb() {
   const orb = $("bzkOrb");
   orb.classList.remove("on");
   $("bzkCount").classList.remove("on", "final3");
-  orb.querySelectorAll(".bzkring").forEach(function(r){ try { r.remove(); } catch(e) {} });
 }
 /* ---------- THE ELECTRIC FREEZE — every running animation in the
    game is WAAPI/CSS-paused for the freeze's 3 seconds and played
@@ -7415,7 +7293,7 @@ function spawnVortexDebris(n, heat) {
   }
 }
 /* the detonation's debris burst — bits blown outward from
-   mid-arena on arcing paths as the shockwave rolls */
+   mid-arena on arcing paths as the blast rolls out */
 function burstVortexDebris() {
   const layer = $("bzkLayer"); if (!layer) return;
   for (let i = 0; i < 18; i++) {
@@ -7632,27 +7510,10 @@ function tickVortex(dt) {
 function detonateVortex() {
   bzkFlashPulse(true); /* ONE screen flash */
   sfx.bzkBoom(); /* the heavy boom */
-  /* the shockwave ring rolls out across the whole arena */
-  const shock = $("bzkShock");
-  try {
-    const an = shock.animate([
-      { transform: "scale(.3)", opacity: .95 },
-      { transform: "scale(5.4)", opacity: 0 }
-    ], { duration: 720, easing: "ease-out" });
-    an.onfinish = function(){ shock.style.opacity = "0"; };
-  } catch(e) {}
-  /* CINEMATIC PASS — the full movie beat: a second, larger,
-     fainter trailing ring; a debris burst blown outward; a
-     ground scorch blooming at the arena floor; and a heavier
-     stage shake at the special-impact weight (still short) */
-  const shock2 = $("bzkShock2");
-  try {
-    const an2 = shock2.animate([
-      { transform: "scale(.3)", opacity: .55 },
-      { transform: "scale(7.6)", opacity: 0 }
-    ], { duration: 1050, easing: "ease-out" });
-    an2.onfinish = function(){ shock2.style.opacity = "0"; };
-  } catch(e) {}
+  /* the detonation's shockwave rings are gone (light only,
+     Jimmy's order 2026-12-16): the flash, the debris burst blown
+     outward, the ground scorch blooming at the arena floor and
+     the heavier stage shake carry the blast — damage untouched */
   burstVortexDebris();
   makeScorchGlow();
   shakeStage(260, 8);
