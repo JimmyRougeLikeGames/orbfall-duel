@@ -68,8 +68,8 @@
   button { font-family: inherit; cursor: pointer; }
   body.paused #sceneStill, body.paused #sceneVid, body.paused .roworb::after, body.paused .roworb .bub,
   body.paused .roworb .rcore, body.paused #lightningFlash, body.paused #lightningLift, body.paused #stormBolt,
-  body.paused #spillGlow, body.paused .deathorbwrap, body.paused .deathhalo,
-  body.paused .orbshine, body.paused .orbglint, body.paused .needle, body.paused .needle::after,
+  body.paused #spillGlow, body.paused .bhwrap, body.paused .bhring,
+  body.paused .bhcapture, body.paused .bhlens, body.paused .needle, body.paused .needle::after,
   body.paused .flametongue, body.paused .fxember, body.paused .burnglow,
   body.paused .meltdome, body.paused .meltdrip, body.paused .steamwisp,
   body.paused #bzkOrb .bzkCore, body.paused #bzkOrb .bzkPulse, body.paused .bzkbolt,
@@ -1028,26 +1028,30 @@
   .figshade { position: absolute; border-radius: 50%; pointer-events: none;
     transform: translate(-50%,-50%);
     background: radial-gradient(ellipse at 50% 46%, rgba(3,1,12,0) 30%, rgba(3,1,12,.52) 66%, rgba(3,1,12,0) 88%); }
-  /* ---------- DEATH SHOW — the FIZZLE and the ORB the defeated
-     fighter becomes (Jimmy's order; staged by stageDeathShow in
-     #detLayer, the top layer, on the loser's TRUE film figure).
-     The VEIL is a feathered near-opaque dark ellipse that fades
-     in over the figure while the fizzle burns, so the figure
-     dissolves beneath the sparks and never pops back; it stays
-     in place for the rest of the ending (cleared at the next
-     match start). The SPARKS are one-shot WAAPI motes in the
-     loser's hand-fire color mixed with white. Over the fizzle a
-     STARBURST flares — a four-point shining star (white-hot core,
-     diamond-tapered rays tinted with the loser's hand-fire color
-     via --fc / --fcglow) that swells past the figure and softens
-     as the dissolution completes, one-shot WAAPI like the sparks.
-     The ORB is the game's own row-orb build (.roworb.alive —
-     glowing glass, rising bubbles, breathing glow) at a larger
-     size, wrapped in a bobbing holder so it hovers where the
-     fighter stood, shining like a star: a pulsing HALO in the
-     loser's color behind it, a four-point STAR SHINE on its upper
-     glass, and tiny four-point GLINTS twinkling around it — all
-     children of the wrap, so they live and die with the orb. */
+  /* ---------- DEATH SHOW — the FIZZLE and the BLACK HOLE the
+     defeated fighter leaves behind (Jimmy's order, 2026-12-16;
+     staged by stageDeathShow in #detLayer, the top layer, on the
+     loser's TRUE film figure). The VEIL is a feathered near-opaque
+     dark ellipse that fades in over the figure while the fizzle
+     burns, so the figure dissolves beneath the sparks and never
+     pops back; it stays in place for the rest of the ending
+     (cleared at the next match start). The SPARKS are one-shot
+     WAAPI motes in the loser's hand-fire color mixed with white.
+     Over the fizzle a STARBURST flares — a four-point shining star
+     (white-hot core, diamond-tapered rays tinted with the loser's
+     hand-fire color via --fc / --fcglow) that swells past the
+     figure and softens as the dissolution completes, one-shot
+     WAAPI like the sparks. At +1.6s the BLACK HOLE forms where
+     they stood (replacing the old shining death orb): a pitch-
+     black core, a FAST-spinning accretion disk in the loser's
+     hand-fire color, a lensing shimmer at its rim, and a visible
+     CAPTURE ELLIPSE (the faint pulsing rim) around the loser's
+     half of the arena. Every orb and orb effect inside that area
+     — in-flight orbs of either side, lingering orb-effect
+     visuals, and the loser's own row orbs when they fall inside
+     — spirals into the core and vanishes, the pull strengthening
+     over the beat. Anything outside the area, and the whole
+     environment (street, rain, dust, motes, light), is untouched. */
   .fizzveil { position: absolute; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none; opacity: 0;
     background: radial-gradient(ellipse at 50% 50%, rgba(4,2,12,.97) 52%, rgba(4,2,12,.88) 74%, rgba(4,2,12,0) 100%); }
   .fizzspark { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; }
@@ -1066,41 +1070,49 @@
   .fizzstar .fscore { position: absolute; left: 50%; top: 50%; width: 19%; height: 19%;
     transform: translate(-50%,-50%); border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, #ffffff 52%, rgba(255,255,255,0) 78%); }
-  .deathorbwrap { position: absolute; pointer-events: none; transform: translate(-50%,-50%);
-    animation: deathBob 2.8s ease-in-out infinite; }
-  @keyframes deathBob {
-    0%, 100% { transform: translate(-50%,-50%) translateY(-6px); }
-    50% { transform: translate(-50%,-50%) translateY(7px); }
+  .bhwrap { position: absolute; pointer-events: none; transform: translate(-50%,-50%); }
+  /* the CAPTURE AREA rim — the visible boundary of the hole's
+     reach: everything orb-like inside this ellipse is taken */
+  .bhcapture { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
+    transform: translate(-50%,-50%); border: 1.5px solid var(--oc); opacity: .26;
+    box-shadow: 0 0 22px 2px var(--ocglow), inset 0 0 34px rgba(0,0,0,.35);
+    animation: bhCapturePulse 1.15s ease-in-out infinite; }
+  @keyframes bhCapturePulse {
+    0%, 100% { opacity: .17; }
+    50% { opacity: .34; }
   }
-  .deathorb { width: 112px; height: 112px; pointer-events: none; }
-  /* the death orb's star-shine: a soft halo pulsing behind the
-     glass, a four-point star highlight shimmering on the upper
-     glass, and tiny four-point glints twinkling around the orb —
-     all in the loser's color (--oc, set on the wrap and the orb),
-     compositor-only keyframes, frozen by the body.paused rule. */
-  .deathhalo { position: absolute; left: 50%; top: 50%; width: 215px; height: 215px; pointer-events: none;
-    border-radius: 50%; background: radial-gradient(circle, var(--oc) 0%, transparent 62%); opacity: .45;
-    transform: translate(-50%,-50%); animation: deathHaloPulse 2.8s ease-in-out infinite; }
-  @keyframes deathHaloPulse {
-    0%, 100% { opacity: .3; transform: translate(-50%,-50%) scale(.93); }
-    50% { opacity: .58; transform: translate(-50%,-50%) scale(1.07); }
+  /* the gravitational lensing shimmer hugging the core's rim */
+  .bhlens { position: absolute; left: 50%; top: 50%; width: 198px; height: 198px; border-radius: 50%; pointer-events: none;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(circle, transparent 55%, var(--ocsoft) 74%, transparent 89%);
+    animation: bhLensShimmer 1.6s ease-in-out infinite; }
+  @keyframes bhLensShimmer {
+    0%, 100% { opacity: .5; transform: translate(-50%,-50%) scale(.96); }
+    50% { opacity: .95; transform: translate(-50%,-50%) scale(1.05); }
   }
-  .orbshine { position: absolute; left: 23%; top: 11%; width: 30px; height: 30px; pointer-events: none; z-index: 2;
-    background: radial-gradient(circle, #ffffff 0%, #ffffff 30%, var(--oc) 62%, transparent 80%);
-    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
-    filter: drop-shadow(0 0 6px var(--oc)); animation: shineShimmer 2.2s ease-in-out infinite; }
-  @keyframes shineShimmer {
-    0%, 100% { opacity: .75; transform: scale(.88) rotate(-6deg); }
-    50% { opacity: 1; transform: scale(1.12) rotate(8deg); }
-  }
-  .orbglint { position: absolute; pointer-events: none; opacity: 0;
-    background: radial-gradient(circle, #ffffff 0%, #ffffff 26%, var(--oc) 60%, transparent 80%);
-    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
-    filter: drop-shadow(0 0 5px var(--oc)); animation: glintTwinkle 2.4s ease-in-out infinite; }
-  @keyframes glintTwinkle {
-    0%, 100% { opacity: 0; transform: scale(.35) rotate(0deg); }
-    50% { opacity: 1; transform: scale(1) rotate(20deg); }
-  }
+  /* the pitch-black core — pure black heart, darkness bleeding out */
+  .bhcore { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; border-radius: 50%; pointer-events: none;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(circle, #000000 56%, #000000 76%, rgba(0,0,0,.94) 88%, rgba(0,0,0,0) 100%);
+    box-shadow: 0 0 34px 10px rgba(0,0,0,.85), 0 0 72px 28px rgba(0,0,0,.5); }
+  /* the accretion disk — segmented identity-color arcs spinning
+     FAST (outer ring .55s/turn, inner counter-ring .38s/turn) */
+  .bhring { position: absolute; left: 50%; top: 50%; width: 174px; height: 174px; margin: -87px 0 0 -87px; border-radius: 50%; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, var(--oc) 0deg 14deg, rgba(255,255,255,.85) 14deg 17deg, rgba(0,0,0,0) 17deg 30deg);
+    -webkit-mask: radial-gradient(circle, transparent 55%, #000 63%, #000 82%, transparent 90%);
+    mask: radial-gradient(circle, transparent 55%, #000 63%, #000 82%, transparent 90%);
+    filter: drop-shadow(0 0 10px var(--ocglow)); animation: bhSpin .55s linear infinite; }
+  .bhring2 { width: 138px; height: 138px; margin: -69px 0 0 -69px; opacity: .85;
+    background: repeating-conic-gradient(from 40deg, var(--oc) 0deg 22deg, rgba(0,0,0,0) 22deg 40deg);
+    -webkit-mask: radial-gradient(circle, transparent 58%, #000 66%, #000 80%, transparent 88%);
+    mask: radial-gradient(circle, transparent 58%, #000 66%, #000 80%, transparent 88%);
+    animation: bhSpinRev .38s linear infinite; }
+  @keyframes bhSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes bhSpinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+  /* orb-light streaks the hole's own pull drags in (spawned by
+     blackHoleCapture — the hole's effect, never the environment) */
+  .bhstreak { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
+
   /* hand flare — a transient flame glow centred on a point: the
      in-hand conjure flare (fire-hand palm + the off-hand glow above
      it). One-shot WAAPI, self-removing. */
@@ -2344,6 +2356,18 @@ const sfx = {
     tone(1560, 1.05, "sine", .03, 0, 340);
     bell(2093, .1, .03, .25); bell(2637, .34, .026, .2); bell(3136, .58, .022, .16);
   },
+  /* BLACK HOLE — the death orb's replacement (2026-12-16): a
+     rising vacuum whoosh as the hole forms and the spin takes
+     hold, a low body tone sinking away beneath it, then a second
+     harder, higher whoosh as the suck-up turns violent, with a
+     breath of high air over the top — the same synth palette and
+     master chain (and SOUND toggle) as every other effect */
+  blackHole: function(){
+    whoosh(1.25, .13, 240, 2100, 0, 2.4);
+    tone(150, 1.3, "sine", .045, 0, 38);
+    whoosh(.85, .15, 800, 3600, .55, 2.8);
+    noiseBurst(.5, .028, 3000, .8, "highpass");
+  },
   /* SPECIAL READY — a deep magical chime swell (bot: lower, quieter) */
   specialReady: function(bot){
     const m = bot ? .8 : 1, v = bot ? .048 : .072;
@@ -3158,7 +3182,7 @@ function figureCenter(f){ return centerOf(figureEl(f)); }
    points completely unchanged. Everything figure-derived reads
    these or the live anchor boxes: the detonation ring / beam /
    rain, the figure shade, the rim light, the spill / reflection,
-   the death orb (all via figureEl / figureCenter), the orb rows
+   the black hole (all via figureEl / figureCenter), the orb rows
    (15.5% of scene width behind each figure's back) and the hand
    anchors (translated by each side's delta from the film
    defaults). Holds for BOTH directions of a pairing: the still —
@@ -3867,7 +3891,7 @@ function scheduleRefill(f, idx) {
      while a well stands over them takes +2 seconds to arrive */
   const refillDelay = (f.gravUntil && S.gtime < f.gravUntil) ? 6.0 : 4.0;
   schedule(refillDelay, function() {
-    if (S.over || f.slots[idx]) return;
+    if (S.over || f.bhDead || f.slots[idx]) return;
     f.slots[idx] = randomOrb();
     sfx.spawn();
     fizzleIn(f, idx);
@@ -7228,7 +7252,7 @@ function tickStatus(dt) {
        Burn, anything — receives it here instead of a shared
        refill (the refill pending for that slot no-ops once
        filled). The bot's fighter runs the identical channel. */
-    if (S.gtime >= f.sigAt && S.gtime >= orbStopUntil) {
+    if (!f.bhDead && S.gtime >= f.sigAt && S.gtime >= orbStopUntil) {
       f.sigAt = S.gtime + SIG_PERIOD;
       const sigPool = SIG_ORBS[f.key];
       if (sigPool && sigPool.length) {
@@ -7246,7 +7270,7 @@ function tickStatus(dt) {
     /* QUEUE DRAIN — the pending signature orb takes the first
        empty slot (held through an orb stop like the tick itself,
        so no appearance lands mid-sequence) */
-    if (f.sigPending && S.gtime >= orbStopUntil) {
+    if (!f.bhDead && f.sigPending && S.gtime >= orbStopUntil) {
       for (let i = 0; i < 3; i++) {
         if (!f.slots[i]) {
           f.slots[i] = f.sigPending;
@@ -7638,8 +7662,9 @@ function beginKneesShade(loser) {
              dissolves beneath the star and is GONE
      ~1.75s  the knees shade is lifted (the veil holds the figure
              gone from here — it never pops back)
-     ~1.6s   THE ORB forms where they stood, with the orb-form
-             twinkle, and hovers there through the ending
+     ~1.6s   THE BLACK HOLE forms where they stood and
+             sucks every orb / orb effect inside its capture
+             area into its core through the ending
      ~2.1s   done() — the winner call fires, and endMatch lands
              the verdict screen at exactly latch + 3.0s of game
              time (Jimmy's 3-second game-over ruling)
@@ -7711,54 +7736,175 @@ function fizzleDissolve(loser, clearShade) {
      is done — the veil holds the figure gone from here */
   schedule(1.2, function(){ if (clearShade) clearShade(); });
 }
-function formDeathOrb(loser) {
+/* ================= THE BLACK HOLE (Jimmy's order, 2026-12-16) —
+   replaces the shining death orb at the same +1.6s beat and the
+   same identity anchor (the loser's figure center, torso height).
+   A pitch-black core with a FAST-spinning accretion disk in the
+   loser's hand-fire color and a lensing shimmer at the rim. Its
+   CAPTURE AREA is an ellipse around the loser's half of the arena
+   (rx 37% of scene width, ry 66% of scene height), drawn on screen
+   as the faint pulsing .bhcapture rim so the reach reads at a
+   glance. EVERY orb / orb effect inside the area is sucked in —
+   in-flight orbs of either side, lingering orb-effect visuals
+   (projectiles, trails, burst remnants, orb glows, the fizzle's
+   leftover sparks), and row orbs that fall inside it (in practice
+   the loser's — their slots stay empty afterward). Everything
+   outside the area is untouched, and the environment (street,
+   rain, dust, motes, light) is NEVER taken. The pull strengthens
+   over the beat: far captures start later and fly longer, and a
+   stream of orb-light streaks spirals in at a quickening rate
+   until the verdict. ================= */
+function bhInArea(x, y, hx, hy, rx, ry) {
+  const dx = (x - hx) / rx, dy = (y - hy) / ry;
+  return dx * dx + dy * dy <= 1;
+}
+function bhSpiral(el, hx, hy, dur, delay, done) {
+  const r = el.getBoundingClientRect();
+  const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
+  const dx0 = x0 - hx, dy0 = y0 - hy;
+  const r0 = Math.hypot(dx0, dy0);
+  if (r0 < 5) { if (done) done(); else { try { el.remove(); } catch(e) {} } return; }
+  const a0 = Math.atan2(dy0, dx0);
+  const turns = 1.6 + Math.random() * .9;
+  const steps = 14, frames = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const rr = r0 * Math.pow(1 - t, 1.25);
+    const a = a0 + turns * Math.PI * 2 * t;
+    const px = hx + Math.cos(a) * rr, py = hy + Math.sin(a) * rr;
+    frames.push({
+      transform: "translate(" + (px - x0).toFixed(1) + "px," + (py - y0).toFixed(1) + "px) scale(" + (1 - t * .88).toFixed(3) + ") rotate(" + (t * 260).toFixed(0) + "deg)",
+      opacity: t > .8 ? Math.max(0, 1 - (t - .8) / .2) : 1, offset: t
+    });
+  }
+  try { el.getAnimations().forEach(function(an){ an.cancel(); }); } catch(e) {}
+  try {
+    const an = el.animate(frames, { duration: dur, delay: delay || 0, easing: "cubic-bezier(.5,.05,.7,.4)", fill: "forwards" });
+    an.onfinish = function(){ if (done) done(); else { try { el.remove(); } catch(e) {} } };
+  } catch(e) { if (done) done(); }
+}
+function blackHoleCapture(loser, wrap, hx, hy, rx, ry, pal) {
+  /* FIELD orbs and orb effects inside the area: transient children
+     of the fx layer (projectiles, spark bits, flashes, hand flares,
+     embers, energy motes, damage pops) and of the det layer
+     (detonation visuals + the fizzle's leftover sparks). The
+     loser's veil, starburst and fall shade are the death show
+     itself — never victims. */
+  const victims = [];
+  [fx(), $("detLayer")].forEach(function(L) {
+    if (!L) return;
+    Array.prototype.slice.call(L.children).forEach(function(el) {
+      if (el === wrap || el.classList.contains("bhwrap") || el.classList.contains("fizzveil") ||
+          el.classList.contains("fizzstar") || el.classList.contains("figshade")) return;
+      const cls = " " + (el.className || "") + " ";
+      const isFx = /( proj | sparkbit | flash | handflare | fxember | energymote | pop )/.test(cls);
+      const isDet = el.classList.contains("detfx") || el.classList.contains("fizzspark");
+      if (!isFx && !isDet) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      const ex = r.left + r.width / 2, ey = r.top + r.height / 2;
+      if (bhInArea(ex, ey, hx, hy, rx, ry)) victims.push(el);
+    });
+  });
+  victims.forEach(function(el) {
+    const r = el.getBoundingClientRect();
+    const d = Math.hypot(r.left + r.width / 2 - hx, r.top + r.height / 2 - hy);
+    bhSpiral(el, hx, hy, 620 + d * 1.15, Math.min(520, d * .55), null);
+  });
+  /* ROW orbs inside the area — either fighter's in principle; the
+     winner's row sits far outside the loser's half, so in play
+     this is the loser's row: each orb lifts off its slot, spirals
+     in and is swallowed, and its slot stays empty (the loser's
+     refills / signature channel are shut by bhDead below). */
+  [S.player, S.bot].forEach(function(f) {
+    if (!f) return;
+    for (let i = 0; i < 3; i++) {
+      if (!f.slots[i]) continue;
+      const cell = rowEls[f.side][i];
+      if (!cell || !cell.orb) continue;
+      const r = cell.orb.getBoundingClientRect();
+      const ex = r.left + r.width / 2, ey = r.top + r.height / 2;
+      if (!bhInArea(ex, ey, hx, hy, rx, ry)) continue;
+      (function(f2, idx, orbEl, d) {
+        bhSpiral(orbEl, hx, hy, 760 + d * 1.1, 130 + idx * 110, function() {
+          f2.slots[idx] = null;
+          if (f2 === loser) { f2.bhDead = true; f2.sigPending = null; }
+          renderOrbRow(f2);
+        });
+      })(f, i, cell.orb, Math.hypot(ex - hx, ey - hy));
+    }
+  });
+  /* THE STRENGTHENING PULL — streaks of orb-light keep spiraling
+     in from inside the capture area, faster and denser as the beat
+     runs toward the verdict (the hole's own effect, spawned in
+     the loser's identity color mixed with white) */
+  const latchAt = S.defeat ? S.defeat.at : S.gtime;
+  let iv = .17;
+  const tick = function() {
+    if (!document.body.contains(wrap)) return;
+    if (S.gtime > latchAt + 2.7) return;
+    const ang = Math.random() * Math.PI * 2;
+    const rad = .45 + Math.random() * .55;
+    const sx = hx + Math.cos(ang) * rx * rad, sy = hy + Math.sin(ang) * ry * rad;
+    const s = document.createElement("div");
+    s.className = "bhstreak";
+    const sz = rnd(3.5, 7);
+    s.style.width = sz + "px"; s.style.height = sz + "px";
+    s.style.left = sx + "px"; s.style.top = sy + "px";
+    s.style.margin = (-sz / 2) + "px 0 0 " + (-sz / 2) + "px";
+    const col = Math.random() < .3 ? "#ffffff" : pal.main;
+    s.style.background = col;
+    s.style.boxShadow = "0 0 8px 2px " + pal.glow;
+    $("detLayer").appendChild(s);
+    bhSpiral(s, hx, hy, rnd(480, 780), 0, null);
+    iv = Math.max(.06, iv * .86);
+    schedule(iv, tick);
+  };
+  schedule(.12, tick);
+}
+function formBlackHole(loser) {
   const pal = DET_PALETTES[loser.key];
   const c = figureCenter(loser);
-  const oy = c.y + c.r.height * .06; /* hovering at torso height, where they stood */
-  sfx.spawn(); /* the orb-form twinkle as it materializes */
+  const oy = c.y + c.r.height * .06; /* hovering at torso height, where they stood — the death orb's anchor */
+  const hx = c.x, hy = oy;
+  sfx.blackHole(); /* the rising vacuum whoosh into the suck-up */
+  const box = $("sceneBox").getBoundingClientRect();
+  const rx = box.width * .37, ry = box.height * .66;
   const wrap = document.createElement("div");
-  wrap.className = "deathorbwrap";
-  wrap.style.left = c.x + "px"; wrap.style.top = oy + "px";
+  wrap.className = "bhwrap";
+  wrap.style.left = hx + "px"; wrap.style.top = hy + "px";
   wrap.style.setProperty("--oc", pal.main);
-  /* the orb SHINES LIKE A STAR (Jimmy's order): a soft halo in
-     the loser's color pulses behind the glass for the whole
-     hover, and tiny four-point glints twinkle around it — all
-     children of the wrap, so clearDeathShow takes them with it */
-  const halo = document.createElement("div");
-  halo.className = "deathhalo";
-  wrap.appendChild(halo);
-  const orb = document.createElement("div");
-  orb.className = "roworb alive deathorb";
-  orb.style.setProperty("--oc", pal.main);
-  orb.innerHTML = '<div class="rcore"><div class="bubbles"><i class="bub b1"></i><i class="bub b2"></i><i class="bub b3"></i><i class="bub b4"></i></div></div>';
-  const shine = document.createElement("div");
-  shine.className = "orbshine"; /* the bright star fixed on the upper glass */
-  orb.appendChild(shine);
-  wrap.appendChild(orb);
-  const GLINTS = [
-    { l: "-16%", t: "4%",  s: 13, d: "0s" }, { l: "90%", t: "-8%", s: 16, d: ".55s" },
-    { l: "98%", t: "56%",  s: 11, d: "1.15s" }, { l: "-10%", t: "74%", s: 15, d: ".85s" },
-    { l: "52%", t: "-18%", s: 10, d: "1.6s" }, { l: "30%", t: "96%", s: 12, d: "1.95s" }
-  ];
-  GLINTS.forEach(function(g){
-    const gl = document.createElement("div");
-    gl.className = "orbglint";
-    gl.style.left = g.l; gl.style.top = g.t;
-    gl.style.width = g.s + "px"; gl.style.height = g.s + "px";
-    gl.style.animationDelay = g.d;
-    wrap.appendChild(gl);
-  });
+  wrap.style.setProperty("--ocsoft", pal.soft);
+  wrap.style.setProperty("--ocglow", pal.glow);
+  wrap.dataset.cx = hx.toFixed(1); wrap.dataset.cy = hy.toFixed(1);
+  wrap.dataset.rx = rx.toFixed(1); wrap.dataset.ry = ry.toFixed(1);
+  wrap.dataset.loser = loser.key;
+  const cap = document.createElement("div");
+  cap.className = "bhcapture";
+  cap.style.width = (rx * 2) + "px"; cap.style.height = (ry * 2) + "px";
+  wrap.appendChild(cap);
+  const lens = document.createElement("div");
+  lens.className = "bhlens";
+  wrap.appendChild(lens);
+  const ring2 = document.createElement("div");
+  ring2.className = "bhring bhring2";
+  wrap.appendChild(ring2);
+  const ring = document.createElement("div");
+  ring.className = "bhring";
+  wrap.appendChild(ring);
+  const core = document.createElement("div");
+  core.className = "bhcore";
+  wrap.appendChild(core);
   $("detLayer").appendChild(wrap);
   deathShowEls.push(wrap);
   try {
-    orb.animate([
-      { transform: "scale(.2)", opacity: 0 },
-      { transform: "scale(1.18)", opacity: 1, offset: .55 },
-      { transform: "scale(.94)", opacity: 1, offset: .8 },
-      { transform: "scale(1)", opacity: 1 }
-    ], { duration: 520, easing: "ease-out" });
+    wrap.animate([
+      { transform: "translate(-50%,-50%) scale(.25)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(1.1)", opacity: 1, offset: .55 },
+      { transform: "translate(-50%,-50%) scale(1)", opacity: 1 }
+    ], { duration: 480, easing: "ease-out" });
   } catch(e) {}
-  flashAt(c.x, oy, pal.main, 220, $("detLayer"));
+  blackHoleCapture(loser, wrap, hx, hy, rx, ry, pal);
 }
 function stageDeathShow(loser, done) {
   clearNeedles(loser); /* the dead fighter's needles and wall go with them — no orphaned visuals ride the ending */
@@ -7771,7 +7917,7 @@ function stageDeathShow(loser, done) {
   loser.tether = null; loser.gravUntil = 0; loser.absorbUntil = 0;
   const clearShade = beginKneesShade(loser); /* the fall dip — dust at ~0.55s */
   schedule(.55, function(){ fizzleDissolve(loser, clearShade); });
-  schedule(1.6, function(){ formDeathOrb(loser); });
+  schedule(1.6, function(){ formBlackHole(loser); });
   if (done) schedule(2.1, done);
 }
 function checkDefeat() {
@@ -7820,7 +7966,7 @@ function startMatch() {
   S.bzkNextAt = S.gtime + rnd(15, 30); /* the first berserker comes due 15–30s into the match — never earlier */
   S.bzkDueKind = null;
   try { resetClips(); } catch(e) { orbDiag("startMatch resetClips: " + (e && e.message ? e.message : e)); }
-  clearDeathShow(); /* no veil or death orb from a previous ending survives into a new match */
+  clearDeathShow(); /* no veil or black hole from a previous ending survives into a new match */
   try {
     $("nameL").innerHTML = FIGHTERS[pk].name + '<span class="star">*</span>';
     $("nameR").textContent = FIGHTERS[bk].name;
