@@ -57,7 +57,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
+  html, body { height: 100%; overflow: hidden; }
   body {
     margin: 0; position: fixed; inset: 0; overflow: hidden;
     height: 100dvh; touch-action: none; overscroll-behavior: none;
@@ -175,21 +175,26 @@
      space the two chrome zones leave, and the scene box keeps
      its 3:2 geometry centered inside it. ---------- */
   #topZone { position: relative; z-index: 38; flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px;
-    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 2px; }
+    padding: calc(6px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 2px max(10px, env(safe-area-inset-left, 0px)); }
   #ctrlRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #filmZone { position: relative; flex: 1 1 auto; min-height: 0; }
   #controlZone { position: relative; z-index: 33; flex: 0 0 auto; display: flex; flex-direction: column;
     align-items: center; gap: 4px;
-    padding: 4px 10px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    padding: 4px max(10px, env(safe-area-inset-right, 0px)) calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) max(10px, env(safe-area-inset-left, 0px)); }
   #sceneBox { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 1;
     height: min(66.6667vw, 100%); max-width: 100%; aspect-ratio: 3 / 2; overflow: hidden;
     box-shadow: 0 0 60px rgba(0,0,0,.85); background: #0a0817; }
-  /* the start overlay anchors its content to the TOP and scrolls
-     internally, so the ORBFALL DUEL title is never cropped on
-     short viewports (it was flex-centered with overflow hidden,
-     which pushed the title out of frame when the content ran
-     taller than the screen) */
-  #startScreen { overflow-y: auto; overflow-x: hidden; justify-content: flex-start; }
+  /* the start overlay anchors its content to the TOP and NEVER
+     scrolls (screen-fit standard: no internal scrolling panels
+     anywhere): the column is sized to the viewport, the how-to
+     block is the one shrinkable child (min-height: 0, below) and
+     absorbs any height overflow, and the short-screen media
+     query at the end of this stylesheet shrinks the title, card
+     portraits and gaps so the full picker content — title,
+     subtitle, all four fighter cards, step hint, START DUEL,
+     tally, SOUND and credit — fits inside screens down to
+     ~360px tall with nothing cut off */
+  #startScreen { overflow: hidden; justify-content: flex-start; }
   #startScreen > *:not(.worldBackdrop) { position: relative; z-index: 1; }
   #startScreen .vsbadge { position: absolute; z-index: 5; }
   #sceneStill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
@@ -575,7 +580,7 @@
      the fighters (see ORB ROWS above) and the spot under the
      strips stays empty. The band itself never takes taps. --- */
   #hudBand { position: absolute; top: 0; left: 0; right: 0; z-index: 9;
-    display: flex; flex-direction: column; gap: 2px; padding: 6px 6px 0; pointer-events: none; }
+    display: flex; flex-direction: column; gap: 2px; padding: 6px max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); pointer-events: none; }
   #lifeBand { display: flex; gap: 6px; align-items: flex-start; }
   #lifeBand .plate { flex: 1 1 0; width: auto; }
   /* the orb band overlays the whole scene — above the anchors,
@@ -588,7 +593,13 @@
      stack spans shoulder to hip on tall scenes and clears the
      life strips on short ones) */
   #orbBand { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
-  .orbRow { position: absolute; top: 55%; width: 60px; display: flex; flex-direction: column;
+  /* the row's height is capped relative to the SCENE height
+     (88% of the orb band, which is the scene box), so a stack
+     can never extend outside the scene box at any size: on tall
+     scenes the cap never binds (the natural ~182px stack stands
+     as before); on short scenes the slots give up height
+     (min-height: 0) instead of the stack spilling out */
+  .orbRow { position: absolute; top: 55%; width: 60px; max-height: 88%; display: flex; flex-direction: column;
     align-items: center; gap: 3px; transform: translateY(-50%); touch-action: none; }
   #orbBand #rowL { left: calc(11.5% - 30px); }
   #orbBand #rowR { right: calc(11.5% - 30px); }
@@ -602,7 +613,7 @@
   #orbBand #rowR .rowslot:nth-child(2) { transform: translateX(-5px); }
   #orbBand #rowR .rowslot:nth-child(3) { transform: translateX(4px); }
   #orbBand .rowname { width: 84px; }
-  .rowslot { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 2px; touch-action: none; }
+  .rowslot { width: 60px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; touch-action: none; }
   /* touch-action:none on the orb itself (not just the page body):
      on iPhone Safari a drag that starts on the orb must never be
      claimable by the browser as a scroll/pan gesture — that claim
@@ -1639,7 +1650,14 @@
     color: rgba(232,226,255,.55); text-align: center; padding: 0 12px; }
   #soundBtn { margin-top: 10px; background: rgba(255,255,255,.08); color: #efeaff; border: 1.5px solid rgba(255,255,255,.35);
     border-radius: 10px; padding: 8px 18px; font-weight: 700; letter-spacing: .14em; font-size: 13px; min-height: 40px; }
-  .howto { margin-top: 14px; max-width: 480px; font-size: 13.5px; line-height: 1.45; opacity: .82; }
+  /* the how-to block is the start column's pressure valve: it is
+     the ONLY child allowed to shrink below its content height
+     (min-height: 0 + overflow hidden), so on screens too short
+     for the full text the required picker content above it is
+     never pushed off-screen and the start screen never scrolls;
+     on short screens the media query below hides it outright */
+  .howto { margin-top: 14px; max-width: 480px; font-size: 13.5px; line-height: 1.45; opacity: .82;
+    flex: 0 1 auto; min-height: 0; overflow: hidden; }
   #verdictTitle { font-family: "Cinzel", serif; font-weight: 900; font-size: clamp(30px, 9vw, 54px); letter-spacing: .08em; margin: 0; }
   #verdictSub { font-size: clamp(14px, 4vw, 18px); font-weight: 600; letter-spacing: .1em; margin: 8px 0 4px; opacity: .92; }
   .endrow { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
@@ -1677,6 +1695,68 @@
   @media (max-height: 900px) {
     .pick img { height: min(27dvh, 230px); }
     .howto { margin-top: 10px; }
+  }
+  /* ---------- SHORT SCREENS (landscape phones and any viewport
+     ~500px tall or under) — the screen-fit compression. Above
+     this height nothing in this block applies and the layout is
+     exactly as designed; below it the chrome gives its height
+     to the film zone so the scene stays a real scene (at
+     844×390: ~209px tall, full 3:2) and the life plates stay
+     wide enough (~150px) for full fighter names. BATTLE: slimmer
+     top zone, a shorter toast slot, the readout at 68px (its
+     text a step smaller but fully readable, the panel widened
+     to use the landscape width so descriptions keep their line
+     count), tighter gaps and padding throughout — the left /
+     right safe-area padding from the base zone rules is NOT
+     touched here, only the vertical padding shrinks. The orb
+     stacks shrink a step so they sit well inside the shorter
+     scene. START SCREEN: the whole picker column compresses —
+     smaller title, shorter card portraits, tighter margins —
+     and the how-to block drops out, so title, subtitle, all
+     four cards, step hint, START DUEL, tally, SOUND and credit
+     all fit with nothing cut off and no scrolling, down to
+     ~360px tall; no start-screen text goes below 11px. ------ */
+  @media (max-height: 500px) {
+    /* battle chrome */
+    #topZone { padding-top: calc(2px + env(safe-area-inset-top, 0px)); padding-bottom: 0; }
+    #clock { font-size: 12.5px; padding: 1px 8px; }
+    #pauseBtn { min-height: 23px; font-size: 11px; padding: 2px 14px; }
+    #soundBtn2 { min-height: 21px; font-size: 9px; padding: 1px 7px; }
+    #controlZone { gap: 2px; padding-top: 2px;
+      padding-bottom: calc(2px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #toast { height: 42px; width: min(96vw, 640px); padding: 1px 10px; }
+    #toast .twho { font-size: 9px; }
+    #toast .tname { font-size: 13.5px; }
+    #toast .tdesc { font-size: 10.5px; line-height: 1.2; }
+    #readout { height: 68px; width: min(96vw, 720px); padding: 3px 12px 4px; }
+    #readout .rwho { font-size: 10px; }
+    #readout .rname { font-size: 15.5px; margin: 1px 0; }
+    #readout .rdesc { font-size: 12.25px; line-height: 1.22; }
+    #readout.resting .rname { font-size: 12px; }
+    #controls { gap: 4px; }
+    #specialBtn { min-height: 38px; font-size: 12px; padding: 4px 10px; }
+    #specialBtn small { font-size: 9px; }
+    #hudBand { padding-top: 3px; padding-bottom: 0; }
+    #lifeBand { gap: 4px; }
+    .plate { padding: 1px 4px 2px; border-radius: 6px; }
+    .plate .fname { font-size: 11px; }
+    .chips { max-width: 24%; }
+    .roworb { width: 38px; height: 38px; }
+    .rowname { font-size: 7px; }
+    /* start screen fit */
+    #startScreen { padding: 8px 16px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    h1.title { font-size: clamp(24px, 7.5dvh, 34px); margin-bottom: 0; }
+    .subtitle { font-size: 11px; margin-bottom: 5px; }
+    .pickrow { margin: 2px 0 0; gap: 8px; }
+    .pick img { height: min(23dvh, 120px); }
+    .pick .pname { font-size: 12px; padding: 4px 2px 1px; }
+    .pick .pspec { padding-bottom: 5px; }
+    .pickhint { font-size: 11px; margin-top: 5px; }
+    #startBtn { margin-top: 8px; min-width: 180px; min-height: 42px; font-size: 16px; }
+    .tally { margin-top: 7px; font-size: 12px; }
+    #soundBtn { margin-top: 6px; min-height: 32px; padding: 4px 14px; font-size: 11px; }
+    .musicCredit { margin-top: 5px; }
+    .howto { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { #vidClip { transition: none; } }
 </style>
