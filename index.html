@@ -1404,11 +1404,10 @@
   #readout .rname { font-weight: 700; font-size: 20px; letter-spacing: .05em; line-height: 1.15; margin: 2px 0; }
   #readout .rdesc { font-size: 15px; line-height: 1.3; opacity: .94; }
   #readout.resting .rname { font-size: 13px; letter-spacing: .22em; font-weight: 700; color: #b9a8ff; opacity: .55; margin: 0; }
-  /* BERSERKER READOUT WEIGHT — while a berserker owns the readout
-     it carries the signature stamps' weight: a hard colored border
-     and layered glow in the event's own color (storm yellow for
-     the Electric, blood red for the Vortex Bomb), applied by
-     bzkReadout and removed by bzkRestoreReadout */
+  /* BERSERKER READOUT WEIGHT — legacy treatment from when a
+     berserker owned the readout. Berserkers no longer write to the
+     readout at all (Jimmy's order, 2026-12-16), so these classes
+     are never applied; kept only as a record of the old look */
   #readout.bzk-elec { border: 2px solid rgba(255,220,60,.92);
     box-shadow: 0 0 0 1px rgba(255,220,60,.5), 0 0 24px rgba(255,200,0,.5), inset 0 0 18px rgba(255,220,40,.16); }
   #readout.bzk-elec .rwho { color: #ffe93a; opacity: .95; }
@@ -3817,7 +3816,16 @@ function buildOrbRows() {
         function onOrbDown(ev) {
           ev.preventDefault();
           if (S.paused || S.over || S.screen !== "game") return;
-          if (berserkFrozen()) return; /* the Electric Berserker's freeze: the rows are unusable, like everything else */
+          if (berserkFrozen()) {
+            /* the Electric Berserker's freeze: the rows cannot be
+               USED — no drags, no casts, like everything else — but
+               READING stands (Jimmy's order, 2026-12-16: his orb info
+               always wins the readout, even mid-berserker): a touch
+               on one of his own orbs still shows its info, and
+               nothing in the event ever overwrites it */
+            if (mine) { const o = S.player && S.player.slots[idx]; if (o) showOrbTouch(o, !orbReady(S.player, idx)); }
+            return;
+          }
           if (mine) {
             /* the touch reads FIRST — the orb's info is up while the
                finger is still down, before any swipe decision */
@@ -6497,37 +6505,18 @@ const BZK_VORTEX_SHIELDED = 15;/* ...halved for a shielded fighter, whose pool t
 const BZK_FREEZE_SECS = 3;     /* the electric stun/freeze */
 const BZK_VORTEX_COUNT = 10;   /* the bomb's countdown, in seconds */
 function berserkFrozen(){ return !!(S.bzk && S.bzk.kind === "electric" && S.bzk.freezeLeft > 0); }
-/* the readout belongs to the berserker while its event is active —
-   CINEMATIC PASS: while it owns the panel it carries the signature
-   stamps' weight (a berserker treatment class in the event's color:
-   storm yellow / blood red), and the name stamps in with a pulse */
-function bzkReadout(who, name, desc, kind) {
-  clearInspectHighlight();
-  $("readoutWho").textContent = who;
-  const nm = $("readoutName");
-  nm.textContent = name;
-  nm.style.color = "";
-  $("readoutDesc").textContent = desc || "";
-  const panel = $("readout");
-  panel.classList.remove("resting", "bzk-elec", "bzk-vortex");
-  panel.classList.add("battle");
-  if (kind) panel.classList.add(kind === "electric" ? "bzk-elec" : "bzk-vortex");
-}
-/* the name stamp-in pulse — a WAAPI one-shot on the readout name.
-   Called by the event beats themselves (in popElectric AFTER
-   freezeAllAnims, so the freeze never holds it mid-pulse) */
-function bzkStampPulse() {
-  const nm = $("readoutName"); if (!nm) return;
-  try {
-    nm.animate([
-      { transform: "scale(1.3)", opacity: .35 },
-      { transform: "scale(1.04)", opacity: 1, offset: .55 },
-      { transform: "scale(1)", opacity: 1 }
-    ], { duration: 280, easing: "ease-out" });
-  } catch(e) {}
-}
+/* NO BERSERKER READOUT (Jimmy's order, 2026-12-16: "Don't show the
+   bezerker info"): berserkers NEVER write to the info readout — no
+   spawn announcement, no per-second countdown line. The panel keeps
+   whatever it was already showing for the whole event, so the
+   player's touch-to-read orb info is never stomped mid-event: the
+   player's orb info always wins the readout. (The countdown numeral
+   on the vortex orb itself is a visual, and stays.) */
 function bzkRestoreReadout() {
-  resetReadoutForce();
+  /* kept for the event-end call sites: there is no berserker text
+     to restore, so this only sweeps the legacy berserker panel
+     classes (never applied anymore) and leaves the readout's
+     content — and the player's inspect state — exactly as it was */
   $("readout").classList.remove("bzk-elec", "bzk-vortex");
   $("readout").classList.add("battle");
 }
@@ -6925,8 +6914,6 @@ function popElectric() {
   cancelAllDetonations(); /* a special mid-detonation is taken out before anything else happens */
   bzkSpill("rgba(255,230,80,.9)", "rgba(255,190,0,.4)");
   sfx.bzkZap(); /* the big electric crack */
-  bzkReadout("BERSERKER \u2014 ELECTRIC", "ELECTRIC BERSERKER",
-    "Lightning tears through BOTH fighters \u2014 12 damage each, straight through shields \u2014 and everything freezes for 3 seconds.", "electric");
   /* DAMAGE: 12 to BOTH, applied together before any death check.
      Environmental: straight off health — shield pools, veils and
      walls do not reduce it and reflect never triggers. */
@@ -6954,9 +6941,8 @@ function popElectric() {
   attachElecCurrent(S.bot);
   document.body.classList.add("bzkfrozen");
   freezeAllAnims();
-  /* fired AFTER the freeze sweep, so the stamp pulse and the
-     first contact sparks run live inside the frozen moment */
-  bzkStampPulse();
+  /* fired AFTER the freeze sweep, so the first contact sparks
+     run live inside the frozen moment */
   elecSparkBursts();
 }
 function endElectricFreeze() {
@@ -6976,22 +6962,14 @@ function popVortex() {
   S.bzk = { kind: "vortex", countF: BZK_VORTEX_COUNT, shown: BZK_VORTEX_COUNT };
   bzkSpill("rgba(255,60,70,.85)", "rgba(160,10,25,.4)");
   sfx.bzkTick(BZK_VORTEX_COUNT);
-  bzkReadout("BERSERKER \u2014 VORTEX BOMB: " + BZK_VORTEX_COUNT, "VORTEX BOMB",
-    "It blows at zero \u2014 30 damage to BOTH fighters. A shield up when it blows is destroyed, but halves the blast to 15.", "vortex");
-  bzkStampPulse();
   spawnVortexDebris(6, 0); /* the inflow starts the moment it lands */
   /* the fight CONTINUES during the countdown — nothing here stops play */
 }
 function tickVortex(dt) {
   const zb = S.bzk;
-  /* the readout note belongs to the berserker for the whole event:
-     if a launch flash overwrote it mid-count, the note is restored
-     on the next poll (and the live count re-asserts every second
-     regardless, below) */
-  if ($("readoutWho").textContent.indexOf("BERSERKER") !== 0) {
-    bzkReadout("BERSERKER \u2014 VORTEX BOMB: " + zb.shown, "VORTEX BOMB",
-      "It blows at zero \u2014 30 damage to BOTH fighters. A shield up when it blows is destroyed, but halves the blast to 15.", "vortex");
-  }
+  /* no readout upkeep here (Jimmy's order, 2026-12-16): the bomb
+     never writes to the info readout, so orb info the player pulls
+     up mid-countdown stands untouched for the whole event */
   zb.countF -= dt;
   const shown = Math.max(0, Math.ceil(zb.countF));
   if (shown !== zb.shown) {
@@ -7007,9 +6985,6 @@ function tickVortex(dt) {
       const pulse = orb.querySelector(".bzkPulse");
       if (pulse) pulse.style.animationDuration = (.3 + shown * .072) + "s";
       sfx.bzkTick(shown); /* the rising tick, one per second */
-      bzkReadout("BERSERKER \u2014 VORTEX BOMB: " + shown, "VORTEX BOMB",
-        "It blows at zero \u2014 30 damage to BOTH fighters. A shield up when it blows is destroyed, but halves the blast to 15.", "vortex");
-      bzkStampPulse();
       /* CINEMATIC PASS — per-second presentation steps: the
          numeral lands with a scale/glow pulse (the final three
          render BIGGER), the light spill pulses harder as zero
