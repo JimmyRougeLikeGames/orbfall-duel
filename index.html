@@ -28,6 +28,7 @@
     try {
       var s = String(msg == null ? "" : msg);
       if (s.length > 110) s = s.slice(0, 110);
+      window.__orbLastErr = s; /* the diag heartbeat reads the latest message from here */
       pending = s;
       var el = document.getElementById("diagLine");
       if (el) el.textContent = s;
@@ -344,6 +345,15 @@
   #sceneBox.q1 #envMotes { display: none; }
   #sceneBox.q2 #envMist { display: none; }
   #sceneBox.q2 #envRain::after { display: none; }
+  /* STALL WATCHDOG BARE MODE: after a stall rescue the scene sheds
+     every optional atmosphere layer — the still-matchup env layers,
+     the palm vortices and the wind/hand patch layers — so nothing
+     but the fight itself competes for the main thread. Orbs, HUD,
+     the scene still/film and every gameplay layer are untouched. */
+  #sceneBox.baremode #envRain, #sceneBox.baremode #envWind, #sceneBox.baremode #envMist,
+  #sceneBox.baremode #envBreath, #sceneBox.baremode #envMotes,
+  #sceneBox.baremode #palmLayer,
+  #sceneBox.baremode .windpatch, #sceneBox.baremode .handpatch { display: none !important; }
   /* ---------- WIND-IN-CLOTHES (presentation only — no gameplay,
      timing, damage or audio is touched by anything in this block).
      Surge and Voidlord fight on still pictures: the stillenv
@@ -4472,6 +4482,8 @@ let orbDrag = null; /* { idx, orb, el, pointerId, startX, startY, dirX, dx, dy }
    still one cast at a time, the buffered launch simply waits its
    turn. { idx, orb } — validated again at fire time. */
 let bufferedLaunch = null;
+let pauseByUser = false; /* stall watchdog: true ONLY when the gold PAUSE button engaged the pause — the watchdog never overrides the player's own pause; the visibility auto-pause and startMatch's unpause clear it */
+let bareMode = false;    /* stall watchdog: after a stall rescue the loop runs bare — the optional atmosphere/quality/music-housekeeping subsystems are skipped and their layers hidden (see the .baremode CSS); reset every match and on return to the start screen */
 function startOrbDrag(idx, ev, el) {
   const me = S.player;
   /* NOTE: me.using no longer refuses the grab — a drag may START
@@ -8714,6 +8726,8 @@ function beginDefeat(loser) {
 /* ============================ MATCH FLOW ============================ */
 function startMatch() {
   const pk = S.picked, bk = S.rival; /* the rival is the player's STEP-2 pick — any of the 6 directed pairings */
+  bareMode = false; try { $("sceneBox").classList.remove("baremode"); } catch(e) {} /* stall watchdog: every match starts in full mode — bare mode never carries into a rematch */
+  wdWinStart = performance.now(); wdWinGtime = S.gtime; /* ...and the watchdog's evaluation window re-arms at match start */
   clearFighterFx(); /* the previous match's wall panels / needle clusters never survive into a rematch */
   try { qReset(); } catch(e) { orbDiag("startMatch qualityGuard: " + (e && e.message ? e.message : e)); } /* the adaptive quality guard starts every match at tier 0 — full decoration */
   S.player = newFighter(pk, "left");
@@ -8760,6 +8774,7 @@ function startMatch() {
   try {
     document.body.classList.remove("paused");
     S.paused = false;
+    pauseByUser = false; /* this unpause is the game's own — no player pause is in force at match start */
     $("pauseVeil").classList.remove("on");
     resumeStuckAnimations();
     setPaused(false);
@@ -9030,7 +9045,8 @@ function loop(ts) {
      flights and forming are held by the detonation's orb-stop,
      on this same game time) */
   S.gtime += dt;
-  try { qTick(dt); } catch(e) { orbDiag("loop qualityGuard: " + (e && e.message ? e.message : e)); } /* adaptive quality guard: evaluates the rolling frame mean ~every 2s and sheds decoration tiers if frames run long — presentation only */
+  if (S.gtime > wdLastGtime) { wdLastGtime = S.gtime; wdLastStamp = performance.now(); } /* stall watchdog progress stamp: game time advanced on this poll */
+  try { if (!bareMode) qTick(dt); } catch(e) { orbDiag("loop qualityGuard: " + (e && e.message ? e.message : e)); } /* adaptive quality guard: evaluates the rolling frame mean ~every 2s and sheds decoration tiers if frames run long — presentation only; skipped in bare mode */
   /* scheduled events (also processed after the match ends, for the verdict) */
   for (let i = S.events.length - 1; i >= 0; i--) {
     if (S.gtime >= S.events[i].at) { const ev = S.events.splice(i, 1)[0]; try { ev.fn(); } catch(e) { orbDiag("loop event: " + (e && e.message ? e.message : e)); } }
@@ -9098,11 +9114,69 @@ function loop(ts) {
   /* media housekeeping runs LAST in the tick, each in its own
      guard, so a music/storm failure can never starve game time,
      the clock, or orb forming */
-  try { musicWatchdog(); } catch(e) { orbDiag("loop musicWatchdog: " + (e && e.message ? e.message : e)); } /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off) */
-  try { pollLightning(); } catch(e) { orbDiag("loop pollLightning: " + (e && e.message ? e.message : e)); } /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing) */
-  try { windTick(); } catch(e) { orbDiag("loop windTick: " + (e && e.message ? e.message : e)); } /* wind-in-clothes warp for the still pairings — S.gtime-driven, so PAUSE / holds / the Electric freeze hold it mid-gust; a failure here must never break the loop */
+  try { if (!bareMode) musicWatchdog(); } catch(e) { orbDiag("loop musicWatchdog: " + (e && e.message ? e.message : e)); } /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off); skipped in bare mode */
+  try { if (!bareMode) pollLightning(); } catch(e) { orbDiag("loop pollLightning: " + (e && e.message ? e.message : e)); } /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing); skipped in bare mode */
+  try { if (!bareMode) windTick(); } catch(e) { orbDiag("loop windTick: " + (e && e.message ? e.message : e)); } /* wind-in-clothes warp for the still pairings — S.gtime-driven, so PAUSE / holds / the Electric freeze hold it mid-gust; a failure here must never break the loop; skipped in bare mode */
 }
 setInterval(function(){ loop(performance.now()); }, 50);
+
+/* ==================== STALL WATCHDOG + DIAG HEARTBEAT ====================
+   An independent 500ms interval — deliberately NOT the game loop,
+   so it keeps running (and keeps the heartbeat rendering) even
+   when the loop itself is stalled. It watches live battles only
+   (S.screen "game", match not over) in 2500ms windows:
+   - an Electric Berserker freeze active at any tick voids the
+     window (the freeze legitimately halts game time for 3s);
+   - a pause the PLAYER engaged with the gold PAUSE button
+     (pauseByUser) voids the window — it is never overridden;
+   - a pause the player did NOT engage, with the document visible
+     and game time unadvanced for over 2500ms, is a stale pause:
+     rescue into bare mode and clear it;
+   - unpaused game time advancing less than 0.5s across a window
+     is a loop stall: rescue into bare mode.
+   Bare mode sheds only the optional subsystems (the .baremode
+   CSS hides the still-matchup atmosphere layers, palm vortices
+   and wind/hand patches; the loop skips qTick, pollLightning,
+   windTick and musicWatchdog) — orbs, HUD, specials, the death
+   path, audio lifecycle and records are never touched. The same
+   interval drives the diag heartbeat: during a battle #diagLine
+   shows game time, mode (N normal / B bare), P while paused and
+   the latest diag message; outside a battle the line is left
+   exactly as orbDiag writes it. */
+let wdLastGtime = S.gtime, wdLastStamp = performance.now();
+let wdWinStart = performance.now(), wdWinGtime = S.gtime;
+function enterBareMode() {
+  if (bareMode) return;
+  bareMode = true;
+  try { $("sceneBox").classList.add("baremode"); } catch(e) {}
+}
+setInterval(function(){
+  try {
+    const now = performance.now();
+    /* diag heartbeat — composed here so it still renders while
+       the game loop is stalled; written only when it changed */
+    if (S.screen === "game") {
+      const txt = "T " + S.gtime.toFixed(1) + (bareMode ? " B" : " N") + (S.paused ? " P" : "") + (window.__orbLastErr ? " · " + window.__orbLastErr : "");
+      const el = document.getElementById("diagLine");
+      if (el && el.textContent !== txt) el.textContent = txt;
+    }
+    if (S.screen !== "game" || S.over) { wdWinStart = now; wdWinGtime = S.gtime; return; }
+    if (berserkFrozen()) { wdWinStart = now; wdWinGtime = S.gtime; return; } /* the freeze halts game time legitimately — the window is void */
+    if (now - wdWinStart < 2500) return;
+    if (S.paused) {
+      if (pauseByUser) { wdWinStart = now; wdWinGtime = S.gtime; return; } /* the player's gold PAUSE is sacred — never overridden */
+      if (!document.hidden && now - wdLastStamp > 2500) {
+        enterBareMode();
+        setPaused(false);
+        orbDiag("WATCHDOG: stale pause cleared - bare mode");
+      }
+    } else if (S.gtime - wdWinGtime < 0.5) {
+      enterBareMode();
+      orbDiag("WATCHDOG: loop stall - bare mode");
+    }
+    wdWinStart = now; wdWinGtime = S.gtime;
+  } catch(e) { try { orbDiag("watchdog: " + (e && e.message ? e.message : e)); } catch(e2) {} }
+}, 500);
 
 /* ============================ UI WIRING ============================ */
 function refreshTally() {
@@ -9162,7 +9236,7 @@ $("soundBtn2").addEventListener("click", toggleSound);
 ["pointerdown", "touchend"].forEach(function(evName){
   document.addEventListener(evName, function(){ ac(); }, { passive: true });
 });
-$("pauseBtn").addEventListener("click", function(){ if (S.screen === "game" && !S.over) setPaused(!S.paused); });
+$("pauseBtn").addEventListener("click", function(){ if (S.screen === "game" && !S.over) { pauseByUser = !S.paused; setPaused(!S.paused); } }); /* pauseByUser records the pause state this press engages — the watchdog never overrides a player pause */
 $("specialBtn").addEventListener("click", function(){
   if (S.paused || S.over) return;
   if (berserkFrozen()) return; /* frozen by the Electric Berserker */
@@ -9172,6 +9246,7 @@ $("specialBtn").addEventListener("click", function(){
 $("rematchBtn").addEventListener("click", function(){ try { sfx.click(); } catch(e) { orbDiag("rematch click: " + (e && e.message ? e.message : e)); } try { startMatch(); } catch(e) { orbDiag("rematch startMatch: " + (e && e.message ? e.message : e)); } });
 $("changeBtn").addEventListener("click", function(){
   sfx.click(); S.screen = "start"; S.over = false; resetClips(); musicStop(); ambStop(); /* back at the start screen the battle music and the storm ambience are stopped and rewound */
+  bareMode = false; try { $("sceneBox").classList.remove("baremode"); } catch(e) {} /* stall watchdog: bare mode ends with the match — the start screen stages in full mode */
   try { qReset(); } catch(e) { orbDiag("changeBtn qualityGuard: " + (e && e.message ? e.message : e)); } /* the adaptive quality guard resets to tier 0 back at the start screen */
   stageScene("sword", "mage"); /* the film staging is restored exactly as it was — a Surge still never lingers into the next duel */
   S.picked = null; S.rival = null; updatePickerUI(); /* the picker restarts at STEP 1 — a fresh fighter and rival choice */
@@ -9183,7 +9258,7 @@ $("changeBtn").addEventListener("click", function(){
 });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive:false });
-document.addEventListener("visibilitychange", function(){ if (document.hidden && S.screen === "game" && !S.over) setPaused(true); });
+document.addEventListener("visibilitychange", function(){ if (document.hidden && S.screen === "game" && !S.over) { pauseByUser = false; setPaused(true); } }); /* the auto-pause is not the player's — the watchdog may rescue it if it goes stale */
 
 /* ============================ MEDIA RESOLVER ============================
    In the EXPORTED standalone file every asset is inlined as a data:
@@ -9202,14 +9277,27 @@ function isDataURL(u) { return typeof u === "string" && u.indexOf("data:") === 0
 /* the blob: URL for a data: asset once resolved, the URL itself for
    a hosted asset, or null for a data: asset not yet resolved */
 function resolvedMediaURL(u) { return isDataURL(u) ? (mediaBlobURLs[u] || null) : u; }
+let resolveTimeoutReported = false;
 function resolveMediaURL(u) {
   if (!isDataURL(u)) return Promise.resolve(u);
   if (mediaBlobURLs[u]) return Promise.resolve(mediaBlobURLs[u]);
-  return fetch(u).then(function(r){ return r.blob(); }).then(function(b){
+  const conv = fetch(u).then(function(r){ return r.blob(); }).then(function(b){
     const obj = URL.createObjectURL(b);
     mediaBlobURLs[u] = obj;
     return obj;
   });
+  /* HARD TIMEOUT: the conversion races a 2500ms limit — if the
+     limit wins, the promise resolves with the ORIGINAL URL so
+     every caller proceeds (the self-heal paths already tolerate
+     an unplayable src); the conversion itself is left to finish
+     in the background and still fills the cache if it lands. */
+  const limit = new Promise(function(res){
+    setTimeout(function(){
+      if (!resolveTimeoutReported) { resolveTimeoutReported = true; try { orbDiag("resolveMediaURL timeout"); } catch(e) {} }
+      res(u);
+    }, 2500);
+  });
+  return Promise.race([conv, limit]);
 }
 
 /* clip warm-up: NO character films are warmed — no film plays in
@@ -9232,7 +9320,17 @@ function resolveMediaURL(u) {
   const urls = [WIN_SRC.sword, WIN_SRC.mage, WIN_SRC.surge, WIN_SRC.void, WIN_SRC.misty, MUSIC_SRC, SPEC_SRC.sword, SPEC_SRC.mage, SPEC_SRC.surge, SPEC_SRC.void, SPEC_SRC.misty, AMBIENCE_SRC].concat(Object.keys(GRUNT_SRC).map(function(k){ return GRUNT_SRC[k]; })).filter(Boolean);
   urls.forEach(function(u){
     if (isDataURL(u)) { resolveMediaURL(u).catch(function(){}); return; }
-    try { fetch(u).then(function(r){ return r.arrayBuffer(); }).catch(function(){}); } catch(e) {}
+    /* HARD TIMEOUT: a hosted warm-up fetch is aborted at 2500ms
+       (AbortController, feature-detected) — a hung warm-up must
+       never squat on a connection slot the battle needs */
+    try {
+      let ctl = null, ctlTimer = null;
+      if (typeof AbortController !== "undefined") {
+        ctl = new AbortController();
+        ctlTimer = setTimeout(function(){ try { ctl.abort(); } catch(e) {} }, 2500);
+      }
+      fetch(u, ctl ? { signal: ctl.signal } : undefined).then(function(r){ return r.arrayBuffer(); }).then(function(){ if (ctlTimer) clearTimeout(ctlTimer); }).catch(function(){ if (ctlTimer) clearTimeout(ctlTimer); });
+    } catch(e) {}
   });
   } catch(e) { orbDiag("boot warmClips: " + (e && e.message ? e.message : e)); }
 })();
@@ -9346,7 +9444,7 @@ if (sceneVidEl) {
 }
 refreshStartBtn();
 
-/* START-GATE WATCHDOG: if the gate is still closed 3.5 seconds after
+/* START-GATE WATCHDOG: if the gate is still closed 2.5 seconds after
    init for ANY reason — a media engine that fires neither 'playing'
    nor 'error' (the exported file's data: URIs in Safari), a stalled
    still load, anything unforeseen — open it on the still: the still
@@ -9363,7 +9461,7 @@ try {
       gateTimedOut = true;
       refreshStartBtn();
     }
-  }, 3500);
+  }, 2500);
 } catch(e) { orbDiag("boot startGateWatchdog: " + (e && e.message ? e.message : e)); }
 
 try { buildOrbRows(); } catch(e) { orbDiag("boot buildOrbRows: " + (e && e.message ? e.message : e)); }
