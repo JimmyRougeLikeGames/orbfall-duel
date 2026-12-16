@@ -781,6 +781,25 @@
     font-family: "Cinzel", serif; font-weight: 900; font-size: 54px; line-height: 1; color: #fff;
     text-shadow: 0 0 20px rgba(255,40,50,.95), 0 0 44px rgba(210,31,44,.6), 0 2px 6px #000; opacity: 0; }
   #bzkCount.on { opacity: 1; }
+  /* BERSERKER NAME BANNER (Jimmy's order, 2026-12-16: "When the
+     bezerker shows just show the name above the characters in the
+     middle") — plain bold text ONLY: the berserker's name, centered
+     in the top strip of the scene, its whole box above the fighter
+     anchor tops (~9% of scene height) so it never overlaps either
+     figure. No box, border, ring or arc — readability comes from a
+     text-shadow glow in the event's color family (storm yellow for
+     Electric, blood red for Vortex). Shown/hidden purely by class
+     toggle from showBzkOrb/hideBzkOrb — no entrance animation (the
+     Electric freeze freezes WAAPI animations anyway). */
+  #bzkBanner { position: absolute; left: 50%; top: 1.2%; transform: translateX(-50%);
+    font-family: "Cinzel", serif; font-weight: 900; letter-spacing: .06em; white-space: nowrap;
+    font-size: clamp(13px, 2.6vw, 26px); line-height: 1.1; text-align: center;
+    opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+  #bzkBanner.on { opacity: 1; }
+  #bzkBanner.electric { color: #fff3a0;
+    text-shadow: 0 0 14px rgba(255,220,40,.95), 0 0 34px rgba(255,190,0,.6), 0 2px 6px #000; }
+  #bzkBanner.vortex { color: #ffb3b8;
+    text-shadow: 0 0 14px rgba(255,40,50,.95), 0 0 34px rgba(210,31,44,.65), 0 2px 6px #000; }
   /* the final three seconds render BIGGER — the numeral looms */
   #bzkCount.final3 { font-size: 80px;
     text-shadow: 0 0 26px rgba(255,40,50,1), 0 0 60px rgba(210,31,44,.8), 0 2px 8px #000; }
@@ -1963,6 +1982,7 @@
         <div id="bzkOrb"><div class="bzkPulse"><div class="bzkCore"></div></div></div>
         <div id="bzkCount"></div>
         <div id="bzkFlash"></div>
+        <div id="bzkBanner"></div>
       </div>
     </div>
     <video id="vidClip" playsinline preload="auto"></video>
@@ -7064,6 +7084,13 @@ function showBzkOrb(kind) {
   const orb = $("bzkOrb");
   orb.className = kind;
   orb.classList.add("on");
+  /* the name banner: ONLY the berserker's name, above the fighters
+     (see #bzkBanner) — shown for the whole event, hidden by
+     hideBzkOrb on every event-end path */
+  const banner = $("bzkBanner");
+  banner.textContent = kind === "vortex" ? "VORTEX BOMB" : "ELECTRIC BERSERKER";
+  banner.className = kind;
+  banner.classList.add("on");
   /* the dramatic entrance: a hard pop-in at mid-arena */
   try {
     orb.animate([
@@ -7090,6 +7117,7 @@ function hideBzkOrb() {
   const orb = $("bzkOrb");
   orb.classList.remove("on");
   $("bzkCount").classList.remove("on", "final3");
+  $("bzkBanner").classList.remove("on", "electric", "vortex");
 }
 /* ---------- THE ELECTRIC FREEZE — every running animation in the
    game is WAAPI/CSS-paused for the freeze's 3 seconds and played
