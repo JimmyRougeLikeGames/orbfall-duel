@@ -3423,6 +3423,8 @@ function endClipJob() {
   if (!clipQueue.length) { document.body.classList.remove("filmlive"); releaseSceneAfterClip(); }
   pumpClips();
   if (!clipJob && pendingCasts.length && !S.over && !S.defeat) { const pc = pendingCasts.shift(); try { fireSpecial(pc.f); } catch(e) {} } /* a held cast fires the moment the screen frees */
+  if (!clipJob && deferredDefeatLoser && !S.over) { const dl = deferredDefeatLoser; deferredDefeatLoser = null; try { stageDefeat(dl); } catch(e) {} } /* a KO held for the film: the death show stages now */
+  if (!clipJob && deferredEndMatch) { try { endMatch(); } catch(e) {} } /* a verdict held for the film: it stages now */
 }
 function pollClips() {
   if (!clipJob) return;
@@ -3443,7 +3445,7 @@ function pollClips() {
     clipJob.impacted = true;
     if (clipJob.cbs.onImpact) clipJob.cbs.onImpact();
   }
-  if (v.ended || (gt >= clipJob.timing.end && (!clipJob.wide || (v.duration && v.currentTime >= v.duration - 0.05))) || (clipJob.wide && gt >= clipJob.timing.end + 2.5)) { /* a special film is never cut by the job clock: the job ends when the FILM ends (hard cap +2.5s) */
+  if (v.ended || (gt >= clipJob.timing.end && (!clipJob.wide || (v.duration && v.currentTime >= v.duration - 0.05))) || (clipJob.wide && gt >= clipJob.timing.end + 10)) { /* SPECIAL FILM SOVEREIGNTY (Jimmy, 2026-12-18): a special film ends when the FILM ends, never on the game clock — on a loaded phone the decoder clock lags game time and the old +2.5s cap killed films mid-play; +10s is only a deadlock guard for a film that never plays at all */
     /* an early v.ended must not swallow the impact beat: if the film
        finished before game time reached the beat (timer throttling
        let the video clock outrun the game clock), the beat is due —
@@ -3465,6 +3467,7 @@ function pollClips() {
 function resetClips() {
   clipQueue.length = 0; clipJob = null; clipFrozen = false;
   pendingCasts.length = 0; /* no held cast survives a reset */
+  deferredDefeatLoser = null; deferredEndMatch = false; /* no film-deferred staging survives a reset */
   orbStopUntil = -1; orbFrozenAnims = []; /* no orb-stop survives a reset */
   pendingDetonations = 0; S.bellPending = false; /* ...and no pending impact or held bell verdict does either */
   const v = $("vidClip");
@@ -9945,9 +9948,15 @@ function checkDefeat() {
   const loser = p.hp <= 0 ? p : b;
   beginDefeat(loser);
 }
+let deferredDefeatLoser = null; /* a KO that lands while a special film is still playing: the latch sets now, the staging waits for the film (Jimmy, 2026-12-18 — the film overrides what blocks it) */
 function beginDefeat(loser) {
   S.defeat = { loser: loser, at: S.gtime }; /* `at` = the latch: the game time the death landed — endMatch measures Jimmy's 3-second game-over window from here */
-  endSpecialFilm(); /* a special film still running ends with the latch — the death show stages on the scene itself, not on the cast film's framing */
+  if (clipJob && clipJob.wide) { deferredDefeatLoser = loser; return; } /* the film finishes first — endClipJob stages the death show the moment it ends */
+  stageDefeat(loser);
+}
+function stageDefeat(loser) {
+  S.defeat.at = S.gtime; /* the game-over window measures from the show's start, so a film-deferred show keeps Jimmy's exact 3-second timing */
+  endSpecialFilm(); /* no film is running by now (a non-deferred defeat has none, a deferred one just ended) — this only sweeps anything queued */
   clearBerserker(); /* the death show owns the stage now — no berserker event runs during it */
   hidePalmVortices(); /* ...and no living palm vortex floats over it */
   playGrunt(loser.key, "defeat"); /* the defeat moan as they go down — seconds ahead of Yonder's winner call, never under it */
@@ -10034,10 +10043,13 @@ function startMatch() {
   try { ambPlay(); } catch(e) { orbDiag("startMatch ambPlay: " + (e && e.message ? e.message : e)); } /* the storm ambience starts under the music */
   stormNextIdx = -1; stormLastT = -1; /* the lightning schedule re-arms against the ambience position on the first poll of the match */
 }
+let deferredEndMatch = false; /* a verdict reached while a special film is still playing waits for the film (Jimmy, 2026-12-18) */
 function endMatch() {
-  if (S.over) return;
+  if (S.over && !deferredEndMatch) return;
   S.over = true;
-  endSpecialFilm(); /* match end: a special film still running is swept with everything else — the verdict stages on the scene */
+  if (clipJob && clipJob.wide && !deferredEndMatch) { deferredEndMatch = true; return; } /* the film finishes first — endClipJob re-enters the moment it ends */
+  deferredEndMatch = false;
+  endSpecialFilm(); /* no film is running by now — this only sweeps anything queued */
   clearBerserker(); /* match end: a live berserker event is swept with everything else */
   clearFighterFx(); /* match end: standing walls and stuck needles are swept with everything else */
   clearInspectHighlight(); /* battle end: no inspection highlight survives the verdict */
@@ -10865,7 +10877,7 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "56e4e73";
+    var STAMP = "5eef847";
     if (!STAMP || STAMP === "0c4267b") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
