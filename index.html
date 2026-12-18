@@ -3331,7 +3331,7 @@ function releaseSceneAfterClip() {
   }
 }
 function playClip(src, timing, cbs, opts) {
-  clipQueue.push({ src: src, timing: timing, cbs: cbs || {}, impacted: false, startedAt: 0, startGtime: 0, lastRetry: 0, seekTo: (opts && opts.seekTo) || 0, wide: !!(opts && opts.wide) });
+  clipQueue.push({ src: src, timing: timing, cbs: cbs || {}, impacted: false, startedAt: 0, startGtime: 0, lastRetry: 0, seekTo: (opts && opts.seekTo) || 0, wide: !!(opts && opts.wide), flip: !!(opts && opts.flip) });
   pumpClips();
 }
 /* SPECIAL FILM LAYOUT: stretch the clip player over the scene box
@@ -3349,6 +3349,7 @@ function layoutSpecFilm(v) {
 }
 function clearSpecFilm(v) {
   v.classList.remove("specfilm");
+  v.style.transform = "";
   v.style.left = ""; v.style.top = ""; v.style.width = ""; v.style.height = "";
 }
 function pumpClips() {
@@ -3375,7 +3376,8 @@ function pumpClips() {
   }
   v.muted = !soundOn || clipAudioBlocked;
   v.classList.add("on");
-  if (clipJob.wide) layoutSpecFilm(v); else clearSpecFilm(v); /* a special film covers the whole scene; any other job keeps the portrait frame */
+  if (clipJob.wide) layoutSpecFilm(v); else clearSpecFilm(v);
+  v.style.transform = clipJob.flip ? "scaleX(-1)" : ""; /* a special film covers the whole scene; any other job keeps the portrait frame */
   holdSceneForClip();
   tryPlayClip();
 }
@@ -7336,17 +7338,17 @@ const SPECIAL_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a", surge:"#5ff2d6", void:
    endMatch cut the film so the death show and the verdict stage
    on the scene itself (endSpecialFilm). */
 const SPECIAL_FILMS = {
-  sword: "v-55c72da63f.mp4",
-  mage: "v-82a623f789.mp4",
-  surge: "v-129b107dc3.mp4",
-  void: "v-9ea7c6b9ee.mp4",
-  misty: "v-ca0ff33512.mp4"
+  sword: "v-e1555d8736.mp4",
+  mage: "v-ea3ddd3227.mp4",
+  surge: "v-f97b949d2a.mp4",
+  void: "v-bc338c3cb8.mp4",
+  misty: "v-b5e4577c72.mp4"
 };
 const SPEC_FILM_SECS = 8.0; /* every special film's full length */
 function playSpecialFilm(f) {
   const src = SPECIAL_FILMS[f.key];
   if (!src) return;
-  playClip(src, { impact: DET_VIS_SECS, end: SPEC_FILM_SECS + 0.05 }, {}, { wide: true });
+  playClip(src, { impact: DET_VIS_SECS, end: SPEC_FILM_SECS + 0.05 }, {}, { wide: true, flip: (f === S.bot) });
 }
 function endSpecialFilm() {
   if (clipJob && clipJob.wide) { try { endClipJob(); } catch(e) {} }
