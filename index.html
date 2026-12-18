@@ -224,7 +224,7 @@
   #sceneCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
     z-index: 1; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
   #sceneCanvas.on { opacity: 1; }
-  #sceneVid.srcOnly { inset: auto; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; z-index: 0; }
+  #sceneVid.srcOnly { position: fixed; inset: auto; left: -9999px; top: 0; width: 320px; height: 214px; opacity: 0; z-index: 0; }
   /* ---------- STILL-MODE ATMOSPHERE (presentation only — no
      gameplay, timing, damage or audio is touched by anything in
      this block). In the BlackJack–Sayj film matchup the world
@@ -4086,7 +4086,23 @@ function enterSceneCanvasMode() {
   sv.classList.remove("on");
   cv.classList.add("on");
   if (!scenePaintTimer) scenePaintTimer = setInterval(paintSceneCanvas, 33);
+  if (!sceneWatchTimer) sceneWatchTimer = setInterval(sceneCanvasWatch, 500);
   try { const p = sv.play(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
+}
+/* CANVAS WATCHDOG: the play() issued during the fullscreen exit
+   can be swallowed by the viewer, leaving the hidden source
+   paused and the canvas black. While canvas mode is live, any
+   moment the source sits paused mid-battle, play it again — the
+   retries hit a fully offscreen element, so they can never be
+   handed to the native player. */
+let sceneWatchTimer = 0;
+function sceneCanvasWatch() {
+  if (!sceneCanvasMode || filmFailed) return;
+  const sv = $("sceneVid");
+  if (!sv) return;
+  if (S.screen === "game" && !S.paused && !clipJob && sv.paused && !sv.classList.contains("hidden")) {
+    try { const p = sv.play(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
+  }
 } /* true only for the duration of a picker prime's setSceneFilm call */
 let scenePrimeKey = null; /* the pair key the live prime holds: "home" or a SCENE_LOOPS key */
 /* the pair key stageScene() would stage for a directed pairing —
@@ -10426,7 +10442,15 @@ function onPick(key) {
   try { primeSceneForPicks(); } catch(e) { orbDiag("onPick prime: " + (e && e.message ? e.message : e)); }
 }
 PICK_KEYS.forEach(function(k){ PICK_EL[k].addEventListener("click", function(){ onPick(k); }); });
-$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { cancelScenePrime(); } catch(e) {} /* the prime retires — the film is live now, at full speed from its picker warm-up */ try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } /* NO timed rescue play (removed 2026-12-18, Jimmy: "when I start
+$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { cancelScenePrime(); } catch(e) {} /* the prime retires — the film is live now, at full speed from its picker warm-up */ try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } /* PREEMPTIVE CANVAS (2026-12-18): if, 700ms after START, the
+     film HAS data (readyState >= 2 — not a slow network) but is
+     still paused despite the tap's play(), this viewer refused
+     or swallowed inline playback — switch the scene to the
+     canvas rescue without waiting for a fullscreen grab that
+     may never announce itself. In Safari the film is already
+     playing by now, so this never fires there. */
+ setTimeout(function(){ try { if (S.screen === "game" && !filmFailed && !sceneCanvasMode && !clipJob) { const sv3 = $("sceneVid"); if (sv3 && !sv3.classList.contains("hidden") && sv3.paused && sv3.readyState >= 2) enterSceneCanvasMode(); } } catch(e) {} }, 700);
+ /* NO timed rescue play (removed 2026-12-18, Jimmy: "when I start
      it goes to loop screen"): a play() issued OUTSIDE a tap hands
      the film to the native fullscreen player in stricter webviews —
      the game vanished behind the loop until he closed it. The only
@@ -10775,8 +10799,8 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "5dab687";
-    if (!STAMP || STAMP === "5dab687") return;
+    var STAMP = "b69793a";
+    if (!STAMP || STAMP === "b69793a") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
       var live = (t || "").trim();
