@@ -7506,9 +7506,19 @@ function startDetonation(f) {
   pop(cc.x, cc.y - 96, "DETONATION!<small>" + FIGHTERS[f.key].special + "</small>", SPECIAL_COLORS[f.key], 23, $("detLayer"));
   playSpecialSound(f);      /* the caster's cinematic sound starts at the cast — its internal beats carry the sync to the impact */
   startSpillGlow(f);        /* the caster's light spills over their side of the scene for the whole sequence */
-  detRingVisual(f);         /* the sequence starts: light blooms around the caster... */
-  detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
-  detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
+  /* ONE SHOOT-OUT ONLY (Jimmy's order, 2026-12-18 — "two shoot out,
+     I want just the one cinematic one to shoot out"): when the
+     caster has a special FILM, the film alone carries the cast —
+     the drawn bloom / beam / rain do NOT fire on top of it (that
+     doubling is what made the specials read "off"). The drawn
+     sequence remains only as the fallback for a caster with no
+     film. Damage, the orb stop and the impact timing below are
+     untouched — the film is the visual, the impact is the hit. */
+  if (!SPECIAL_FILMS[f.key]) {
+    detRingVisual(f);         /* the sequence starts: light blooms around the caster... */
+    detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
+    detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
+  }
   stopOrbsForDetonation();  /* the orbs stop from this instant until the impact */
   /* THE IMPACT, on game time at the sequence's end (gold PAUSE
      holds it like everything else): the rain strikes, the damage
