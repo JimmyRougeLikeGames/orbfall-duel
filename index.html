@@ -7345,10 +7345,16 @@ const SPECIAL_FILMS = {
   misty: "v-b5e4577c72.mp4"
 };
 const SPEC_FILM_SECS = 8.0; /* every special film's full length */
+/* SOLO-FILM SYNC (2026-12-17): the solo films build slowly — their
+   power first strikes the ground at ~4.0-4.5s, but the impact lands
+   at DET_VIS_SECS (1.45s). Each film therefore STARTS part-way in
+   (per-fighter offset below, measured frame-by-frame) so its strike
+   hits the ground in the same instant the damage lands. */
+const SPEC_FILM_SEEK = { sword: 3.0, mage: 2.5, surge: 2.5, void: 3.0, misty: 2.5 };
 function playSpecialFilm(f) {
   const src = SPECIAL_FILMS[f.key];
   if (!src) return;
-  playClip(src, { impact: DET_VIS_SECS, end: SPEC_FILM_SECS + 0.05 }, {}, { wide: true, flip: (f === S.bot) });
+  playClip(src, { impact: DET_VIS_SECS, end: SPEC_FILM_SECS + 0.05 }, {}, { wide: true, flip: (f === S.bot), seekTo: SPEC_FILM_SEEK[f.key] || 0 });
 }
 function endSpecialFilm() {
   if (clipJob && clipJob.wide) { try { endClipJob(); } catch(e) {} }
