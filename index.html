@@ -1953,7 +1953,7 @@
     <div id="filmZone">
     <div id="sceneBox">
       <img id="sceneStill" src="i-83f4550582.webp" alt="BlackJack and Sayj standing weaponless in a ruined city street under a stormy sky, magic fire in their raised hands" />
-      <img id="sceneVid" alt="" aria-hidden="true" src="i-f9cbebabb0.webp">
+      <img id="sceneVid" alt="" aria-hidden="true" src="i-eade695e74.webp">
       <!-- STILL-MODE ATMOSPHERE (see the stylesheet block): rain,
            wind gusts, ground mist, storm breath and motes that
            give the Surge / Voidlord still matchups continuous
@@ -3963,15 +3963,15 @@ function windTick() {
    error handler at boot). Only the BlackJack–Sayj film matchup is
    untouched (it keeps the home living-scene film). */
 const SCENE_LOOPS = {
-  "surge-sword": "i-cfb2ab5ae9.webp",
-  "surge-mage": "i-e66df4c7f8.webp",
-  "void-sword": "i-b0156293f9.webp",
-  "void-mage": "i-edb3f86435.webp",
-  "void-surge": "i-c4957d9a81.webp",
-  "misty-sword": "i-f3f1a6de35.webp",
-  "misty-mage": "i-f8c6740aa8.webp",
-  "misty-surge": "i-66e7d36f49.webp",
-  "misty-void": "i-92bbe57a0a.webp"
+  "surge-sword": "i-fb19c9aa5c.webp",
+  "surge-mage": "i-963066dc76.webp",
+  "void-sword": "i-b1fa835a7a.webp",
+  "void-mage": "i-90a8ad659d.webp",
+  "void-surge": "i-ae3aa18c20.webp",
+  "misty-sword": "i-a7ac6b6430.webp",
+  "misty-mage": "i-50ea7b726f.webp",
+  "misty-surge": "i-11c5d635af.webp",
+  "misty-void": "i-cf55d34499.webp"
 };
 /* the poster / fallback still under each loop — the pairing's own
    matchup still, so the stage is never empty while the loop loads
@@ -4608,6 +4608,24 @@ const HAND_ANCHORS = {
   sword: { core: [.325, .415], palm: [.308, .488], off: [.310, .354] },
   mage:  { core: [.690, .451], palm: [.732, .506], off: [.733, .396] }
 };
+/* PER-FILM FIRE HANDS (2026-12-18): every loop film strikes its
+   own pose — both fighters reach toward the center — so the
+   home-film anchors put the orb at a hip, not the hand (Jimmy:
+   the right side's orbs were not going through the fire hand,
+   Surge the clearest case). Palms measured off a frame of each
+   film; keyed by the matchup's pair key, both seats. */
+const HAND_OVERRIDES = {
+  "home":        { left: [.300, .470], right: [.655, .450] },
+  "surge-sword": { left: [.455, .335], right: [.615, .415] },
+  "surge-mage":  { left: [.455, .345], right: [.565, .430] },
+  "void-sword":  { left: [.375, .375], right: [.585, .400] },
+  "void-mage":   { left: [.375, .390], right: [.605, .435] },
+  "void-surge":  { left: [.435, .360], right: [.545, .345] },
+  "misty-sword": { left: [.415, .365], right: [.565, .335] },
+  "misty-mage":  { left: [.415, .360], right: [.575, .375] },
+  "misty-surge": { left: [.420, .370], right: [.565, .345] },
+  "misty-void":  { left: [.385, .375], right: [.555, .345] }
+};
 function handPoint(f, which) {
   const r = $("sceneBox").getBoundingClientRect();
   /* the hand anchors belong to the FIGURE at that side of the
@@ -4621,8 +4639,17 @@ function handPoint(f, which) {
      conjure palms stay on the figures' hands in the stills; on
      the film pairing the deltas are zero and nothing moves */
   const leftSide = sceneSideOf(f) === "left";
-  const p = (leftSide ? HAND_ANCHORS.sword : HAND_ANCHORS.mage)[which];
-  const dCx = leftSide ? (sceneCxL - 0.27) : (sceneCxR - 0.73);
+  let p = (leftSide ? HAND_ANCHORS.sword : HAND_ANCHORS.mage)[which];
+  let palmAbsolute = false;
+  if (S.player && S.bot) {
+    const ov = HAND_OVERRIDES[pairKeyForMatchup(S.player.key, S.bot.key) || "home"];
+    if (ov) {
+      const op = leftSide ? ov.left : ov.right;
+      if (which === "palm") { p = op; palmAbsolute = !filmFailed; }
+      else if (which === "off") { p = [op[0], op[1] - 0.12]; palmAbsolute = !filmFailed; }
+    }
+  }
+  const dCx = palmAbsolute ? 0 : (leftSide ? (sceneCxL - 0.27) : (sceneCxR - 0.73));
   return { x: r.left + (p[0] + dCx) * r.width, y: r.top + p[1] * r.height };
 }
 /* a transient flame glow centred on a point: white-hot core →
@@ -7389,11 +7416,11 @@ const SPECIAL_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a", surge:"#5ff2d6", void:
    endMatch cut the film so the death show and the verdict stage
    on the scene itself (endSpecialFilm). */
 const SPECIAL_FILMS = {
-  sword: "i-01610aa3b8.webp",
-  mage: "i-5d723c7a3c.webp",
-  surge: "i-135f8903b0.webp",
-  void: "i-d5f809f79f.webp",
-  misty: "i-28a96dce1f.webp"
+  sword: "i-bf46e00bbf.webp",
+  mage: "i-831ed1af13.webp",
+  surge: "i-a71d07606d.webp",
+  void: "i-f56b86c357.webp",
+  misty: "i-bf10ea933f.webp"
 };
 const SPEC_FILM_SECS = 5.6; /* every special film's full length (remapped solos) */
 /* SOLO-FILM REMAP (2026-12-17, Jimmy's pick — the FULL solo film from
@@ -10538,8 +10565,7 @@ let filmFailed = false;
 /* the learned still-only mode is GONE with the video elements:
    clear any flag an earlier build set on this device */
 let lastVideoPlayAt = 0;
-try { localStorage.removeItem("orfb_still_only"); } catch(e) {}
-let gateTimedOut = false;
+try { localStorage.removeItem("orfb_still_only"); } catch(e) {}let gateTimedOut = false;
 function startGateOpen() { return sceneReady && (filmReady || filmFailed || gateTimedOut); }
 function refreshStartBtn() {
   const btn = $("startBtn");
@@ -10747,8 +10773,8 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "f023157";
-    if (!STAMP || STAMP === "f023157") return;
+    var STAMP = "08e35c4";
+    if (!STAMP || STAMP === "08e35c4") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
       var live = (t || "").trim();
