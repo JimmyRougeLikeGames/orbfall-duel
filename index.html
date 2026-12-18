@@ -455,6 +455,11 @@
     z-index: 7; pointer-events: none; box-shadow: 0 0 60px rgba(0,0,0,.85);
     opacity: 0; transition: opacity .16s ease; }
   #vidClip.on { opacity: 1; }
+/* while a film covers the scene, the scene's own atmosphere and
+   patch animations pause underneath it — invisible, pure savings */
+body.filmlive #envRain, body.filmlive #envWind, body.filmlive #envMist,
+body.filmlive #envMotes, body.filmlive #envBreath, body.filmlive #windPatchL,
+body.filmlive #windPatchR, body.filmlive #handPatchL, body.filmlive #handPatchR { animation-play-state: paused !important; }
   /* SPECIAL FILM MODE (Batch e Part 3, 2026-12-17): a special's
      filmed cast sequence is a full-stage landscape film, so while
      one plays the clip player leaves its portrait frame and covers
@@ -3355,6 +3360,7 @@ function clearSpecFilm(v) {
 function pumpClips() {
   if (clipJob || !clipQueue.length) return;
   clipJob = clipQueue.shift();
+  document.body.classList.add("filmlive");
   clipJob.startedAt = performance.now();
   clipJob.startGtime = S.gtime; /* the job's beats run on game time from here */
   const v = $("vidClip");
@@ -3414,7 +3420,7 @@ function endClipJob() {
      between specials; pumpClips() assigns src again at the next launch */
   v.removeAttribute("src"); v.load();
   if (job.cbs.onEnd) job.cbs.onEnd();
-  if (!clipQueue.length) releaseSceneAfterClip();
+  if (!clipQueue.length) { document.body.classList.remove("filmlive"); releaseSceneAfterClip(); }
   pumpClips();
 }
 function pollClips() {
@@ -3607,6 +3613,7 @@ const STILL_CENTERS = {
 let sceneCxL = 0.27, sceneCxR = 0.73;
 function setSceneAnchors(l, r) {
   sceneCxL = l; sceneCxR = r;
+  refreshGeoCache(); /* the anchors just moved — cached rects are stale */
   const aL = $("anchorL"), aR = $("anchorR");
   /* center-x only: the anchors keep their size and their vertical
      placement exactly as they are */
@@ -4227,7 +4234,18 @@ function stageScene(pk, bk) {
 }
 function foeOf(f){ return f === S.player ? S.bot : S.player; }
 function schedule(delay, fn, orbBound){ S.events.push({ at: S.gtime + delay, fn: fn, orbBound: !!orbBound }); }
-function centerOf(el){ const r = el.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2, r: r }; }
+function centerOf(el){
+  if (el && (el.id === "anchorL" || el.id === "anchorR")) {
+    const now = performance.now();
+    const c = _geoAnchors[el.id];
+    if (c && now - c.at < 50) return c.v;
+    const r = el.getBoundingClientRect();
+    const v = { x: r.left + r.width/2, y: r.top + r.height/2, r: r };
+    _geoAnchors[el.id] = { at: now, v: v };
+    return v;
+  }
+  const r = el.getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height/2, r: r };
+}
 function fx(){ return $("fxLayer"); }
 
 let toastHideAt = -1; /* game-time deadline — PAUSE freezes the toast too */
@@ -4611,8 +4629,20 @@ const HAND_ANCHORS = {
   sword: { core: [.325, .415], palm: [.308, .488], off: [.310, .354] },
   mage:  { core: [.690, .451], palm: [.732, .506], off: [.733, .396] }
 };
+const HAND_OVERRIDES = {
+  "home":        { left: [.300, .470], right: [.655, .450] },
+  "surge-sword": { left: [.455, .335], right: [.615, .415] },
+  "surge-mage":  { left: [.455, .345], right: [.565, .430] },
+  "void-sword":  { left: [.375, .375], right: [.585, .400] },
+  "void-mage":   { left: [.375, .390], right: [.605, .435] },
+  "void-surge":  { left: [.435, .360], right: [.545, .345] },
+  "misty-sword": { left: [.415, .365], right: [.565, .335] },
+  "misty-mage":  { left: [.415, .360], right: [.575, .375] },
+  "misty-surge": { left: [.420, .370], right: [.565, .345] },
+  "misty-void":  { left: [.385, .375], right: [.555, .345] }
+};
 function handPoint(f, which) {
-  const r = $("sceneBox").getBoundingClientRect();
+  const r = sceneRect();
   /* the hand anchors belong to the FIGURE at that side of the
      scene (left figure = the sword set, right figure = the mage
      set) — resolved through the match's side resolution, so in a
@@ -4624,8 +4654,17 @@ function handPoint(f, which) {
      conjure palms stay on the figures' hands in the stills; on
      the film pairing the deltas are zero and nothing moves */
   const leftSide = sceneSideOf(f) === "left";
-  const p = (leftSide ? HAND_ANCHORS.sword : HAND_ANCHORS.mage)[which];
-  const dCx = leftSide ? (sceneCxL - 0.27) : (sceneCxR - 0.73);
+  let p = (leftSide ? HAND_ANCHORS.sword : HAND_ANCHORS.mage)[which];
+  let palmAbsolute = false;
+  if (S.player && S.bot) {
+    const ov = HAND_OVERRIDES[pairKeyForMatchup(S.player.key, S.bot.key) || "home"];
+    if (ov) {
+      const op = leftSide ? ov.left : ov.right;
+      if (which === "palm") { p = op; palmAbsolute = !filmFailed; }
+      else if (which === "off") { p = [op[0], op[1] - 0.12]; palmAbsolute = !filmFailed; }
+    }
+  }
+  const dCx = palmAbsolute ? 0 : (leftSide ? (sceneCxL - 0.27) : (sceneCxR - 0.73));
   return { x: r.left + (p[0] + dCx) * r.width, y: r.top + p[1] * r.height };
 }
 /* a transient flame glow centred on a point: white-hot core →
@@ -4648,7 +4687,16 @@ function handFlareAt(x, y, color, size, peakScale, dur) {
 }
 /* hand anchors are read live from the scene box at one-shot event
    time — no per-frame geometry cache is needed anymore */
-function refreshGeoCache() {}
+let _geoBox = null, _geoAt = 0;
+const _geoAnchors = {};
+function sceneRect() {
+  const now = performance.now();
+  if (_geoBox && now - _geoAt < 50) return _geoBox;
+  _geoBox = $("sceneBox").getBoundingClientRect();
+  _geoAt = now;
+  return _geoBox;
+}
+function refreshGeoCache() { _geoBox = null; for (const k in _geoAnchors) delete _geoAnchors[k]; }
 window.addEventListener("resize", refreshGeoCache);
 window.addEventListener("orientationchange", refreshGeoCache);
 function renderHUD() {
@@ -7448,10 +7496,19 @@ function playSpecialFilm(f) {
   const src = pairSrc || SPECIAL_FILMS[f.key];
   if (!src) return;
   lastVideoPlayAt = Date.now();
-  let flip = (f === S.bot);
+  /* FLIP BY REAL STAGE SIDE (fix, 2026-12-18 — Jimmy's report:
+     "when the special is done from the right side of the screen it
+     teleports the character to the left"): a pair film flips only
+     when the caster's ACTUAL stage side (sceneSideOf) differs from
+     the side they hold in that pairing's film — never guessed from
+     the player/bot seat. Solo films are filmed caster-left, so they
+     flip exactly when the caster stands right. */
+  const sideNow = sceneSideOf(f);
+  let flip = (sideNow === "right");
   let end = SPEC_FILM_SECS + 0.05;
   if (pairSrc && pk) {
-    flip = ((PAIR_LEFT[pk] === f.key) === (f === S.bot));
+    const canon = (PAIR_LEFT[pk] === f.key) ? "left" : "right";
+    flip = (sideNow !== canon);
     const d = SPECIAL_PAIR_DURS[pk] && SPECIAL_PAIR_DURS[pk][f.key];
     if (d) end = d + 0.05;
   }
@@ -10796,7 +10853,7 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "fc7e8d8";
+    var STAMP = "53e5a04";
     if (!STAMP || STAMP === "0c4267b") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
