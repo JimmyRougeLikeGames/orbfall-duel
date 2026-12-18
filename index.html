@@ -10764,5 +10764,29 @@ try { refreshSoundBtns(); } catch(e) { orbDiag("boot refreshSoundBtns: " + (e &&
 window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — the failure note never shows */
 </script>
 <div id="diagLine" style="position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom, 0px);z-index:9999;pointer-events:none;text-align:center;font:10px monospace;color:rgba(255,255,255,.55);text-shadow:0 1px 3px #000,0 0 6px #000;padding:2px 6px;"></div>
+
+<script>
+/* BUILD FRESHNESS GUARD (2026-12-18): Jimmy's in-app viewer held
+   a STALE cached build through two pushes — his screenshot's diag
+   line still showed a message the new builds had removed. Once
+   per session this probes v.txt with no-store; if the served
+   stamp differs from this page's stamp, the page reloads itself
+   once with a cache-busting query, so the link he taps always
+   lands on the newest build. On file:// the probe just fails. */
+(function(){
+  try {
+    var STAMP = "5dab687";
+    if (!STAMP || STAMP === "5dab687") return;
+    if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
+    fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
+      var live = (t || "").trim();
+      if (live && live !== STAMP) {
+        sessionStorage.setItem("orfb_reloaded_" + live, "1");
+        location.replace(location.pathname + "?b=" + live + location.hash);
+      }
+    }).catch(function(){});
+  } catch(e) {}
+})();
+</script>
 </body>
 </html>
