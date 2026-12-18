@@ -10342,7 +10342,12 @@ function onPick(key) {
   try { primeSceneForPicks(); } catch(e) { orbDiag("onPick prime: " + (e && e.message ? e.message : e)); }
 }
 PICK_KEYS.forEach(function(k){ PICK_EL[k].addEventListener("click", function(){ onPick(k); }); });
-$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { cancelScenePrime(); } catch(e) {} /* the prime retires — the film is live now, at full speed from its picker warm-up */ try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } setTimeout(function(){ try { if (S.screen === "game" && !filmFailed && !S.paused && !clipJob) { const sv2 = $("sceneVid"); if (sv2 && !sv2.classList.contains("hidden") && sv2.paused) { const pp = sv2.play(); if (pp && pp.catch) pp.catch(function(){}); } } } catch(e) {} }, 1200); /* loop rescue: if the scene film is still paused 1.2s into the battle, one more muted play() — the page is gesture-blessed by the START tap */ });
+$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { cancelScenePrime(); } catch(e) {} /* the prime retires — the film is live now, at full speed from its picker warm-up */ try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } /* NO timed rescue play (removed 2026-12-18, Jimmy: "when I start
+     it goes to loop screen"): a play() issued OUTSIDE a tap hands
+     the film to the native fullscreen player in stricter webviews —
+     the game vanished behind the loop until he closed it. The only
+     out-of-band resume allowed is the boot pointerdown retry, which
+     rides a real tap. The START tap's own play() is the one play. */ });
 $("soundBtn").addEventListener("click", toggleSound);
 $("soundBtn2").addEventListener("click", toggleSound);
 /* iOS unlock insurance: ANY tap anywhere re-primes the synth
