@@ -4004,6 +4004,82 @@ const LOOP_CENTERS = {
 /* which film #sceneVid currently holds: "home" (the living-scene
    film of its markup / boot conversion) or a SCENE_LOOPS path */
 let sceneFilmKey = "home";
+/* ============ SCENE-FILM PRIME — LOOP-SPEED FIX (2026-12-17) ============
+   Jimmy's iPhone report on the live build: "the loop starts slow" —
+   when a battle started, the scene film began sluggish before it
+   reached full speed. Diagnosis: the film was COLD at the START tap.
+   Every film file is already faststart (moov before mdat — verified
+   on all ten scene films), so the container was never the problem:
+   setSceneFilm() did its src swap + load() + first play() ALL inside
+   the START DUEL tap, so the decoder had decoded zero frames and the
+   buffer was empty when the battle became visible — the first second
+   of the fight was the decoder's warm-up (fetch, parse, first frames,
+   pipeline spin-up), which reads as a slow, stepping loop.
+   The fix: prime the matchup's film during the PICKER phase. The
+   matchup is known the moment the rival is picked, so primeScene-
+   ForPicks() — called from onPick(), i.e. INSIDE the picker's own
+   click gesture — points #sceneVid at that matchup's film, load()s
+   it and starts a muted play() right there. The film plays INVISIBLY
+   behind the picker: #sceneVid keeps opacity 0 (the .on fade-in is
+   suppressed while the start screen is up — see the 'playing'
+   handler at boot), the start overlay is opaque and covers the
+   stage, and nothing is revealed until START DUEL, when stageScene /
+   setSceneFilm find the film already playing at full speed and only
+   the reveal (.on) is new. #59 rules hold exactly: the play() call
+   happens inside a real user gesture (the pick tap — and START
+   re-issues it inside its own tap as before), the element stays
+   muted + playsinline + webkit-playsinline, the fullscreen-escape
+   handler is untouched, and no play() is ever issued at boot or
+   outside a gesture. If the picks change or are deselected, the
+   prime follows: a new rival re-primes the new matchup, a deselect
+   cancels the prime and pauses the film — a stale prime never
+   survives. Applies to the home film and all nine SCENE_LOOPS. */
+let scenePriming = false; /* true while a picker-phase prime is live */
+let scenePrimeKey = null; /* the pair key the live prime holds: "home" or a SCENE_LOOPS key */
+/* the pair key stageScene() would stage for a directed pairing —
+   the same precedence it uses: Misty first, then Voidlord, then
+   Surge, else the home BlackJack–Sayj film */
+function pairKeyForMatchup(pk, bk) {
+  if (!pk || !bk || pk === bk) return null;
+  const mistyOther = pk === "misty" ? bk : (bk === "misty" ? pk : null);
+  if (mistyOther) return "misty-" + mistyOther;
+  const voidOther = pk === "void" ? bk : (bk === "void" ? pk : null);
+  if (voidOther) return "void-" + voidOther;
+  const surgeOther = pk === "surge" ? bk : (bk === "surge" ? pk : null);
+  if (surgeOther) return "surge-" + surgeOther;
+  return "home";
+}
+/* warm the currently picked matchup's scene film, inside the pick
+   tap that completed (or changed) the pairing */
+function primeSceneForPicks() {
+  const sv = $("sceneVid");
+  if (!sv) return;
+  if (!S.picked || !S.rival || filmFailed) { cancelScenePrime(); return; }
+  const pk2 = pairKeyForMatchup(S.picked, S.rival);
+  if (!pk2) { cancelScenePrime(); return; }
+  scenePriming = true;
+  scenePrimeKey = pk2;
+  sv.classList.remove("on"); /* never visible before START DUEL */
+  setSceneFilm(pk2 === "home" ? null : SCENE_LOOPS[pk2]); /* load() + gesture play() ride inside */
+  /* belt-and-braces: if the element already held this film and was
+     still paused (the home film at boot is the common case),
+     setSceneFilm's same-key path has already issued its play(); a
+     second muted attempt inside this same gesture is harmless */
+  if (sv.paused && !filmFailed) {
+    try { const p = sv.play(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
+  }
+}
+/* drop the prime: the picks no longer stand, so no film may keep
+   warming for a matchup that is not set — pause it, keep it hidden */
+function cancelScenePrime() {
+  scenePriming = false;
+  scenePrimeKey = null;
+  if (S.screen === "game") return; /* in battle the film is live, not a prime */
+  const sv = $("sceneVid");
+  if (!sv) return;
+  try { sv.pause(); } catch(e) {}
+  sv.classList.remove("on");
+}
 /* point #sceneVid at a film: a SCENE_LOOPS path, or null for the
    home living-scene film. The <source> children are flattened to a
    direct src (the exported file's boot conversion does the same),
@@ -4024,9 +4100,17 @@ function setSceneFilm(src) {
     target = (HOME_SOURCES.hevc && sv.canPlayType('video/mp4; codecs="hvc1.1.6.L93.B0"')) ? HOME_SOURCES.hevc : (HOME_SOURCES.h264 || HOME_SOURCES.hevc);
   }
   const wantPlay = function() {
-    if (filmFailed || S.screen !== "game" || S.paused || clipJob) return;
+    if (filmFailed || S.paused || clipJob) return;
+    /* #59: playback starts only inside a user gesture — the START
+       DUEL tap (screen "game"), or the pick tap that armed the
+       picker prime (scenePriming) — never at boot, never gesture-less */
+    if (S.screen !== "game" && !scenePriming) return;
     if (sv.classList.contains("hidden")) return;
+    try { sv.muted = true; } catch(e) {} /* the scene film is always silent */
     const p = sv.play(); if (p && p.catch) p.catch(function(){});
+    /* a primed film is ALREADY playing when START lands, so no fresh
+       'playing' event fires to fade it in — reveal it directly */
+    if (S.screen === "game" && !sv.paused && sv.readyState >= 2) sv.classList.add("on");
   };
   if (key === sceneFilmKey) { wantPlay(); return; }
   sceneFilmKey = key;
@@ -4889,7 +4973,9 @@ function useOrb(f, idx) {
      (no film, no fall, ever): a flinch jolt, then staggered steps
      away from the attacker with dust at the feet and a pain flash
      on the figure, settling back into the combat pose over
-     ~0.9s. The KO death show and the knockdown films are
+     exactly 1.5s (retimed 2026-12-17 — slight stepped stagger,
+     inside the first 1.5s of the invincibility window). The KO
+     death show and the knockdown films are
      untouched — a crit on a killing blow never fires at all (the
      death show owns that fall).
    - EMPOWERMENT: every orb CURRENTLY in the victim's row (ready
@@ -4945,34 +5031,41 @@ function syncCritShimmer(f) {
    stage) jolts with the flinch, then steps away from the attacker
    in staggered beats — step, hold, step, hold, a shorter third
    step — with dust bursting at the feet as the steps land and a
-   hot pain light burning over the figure, before easing home to
-   the exact stance it started from. ~0.9s, one-shot WAAPI, no
-   film, and NO fall: crits never put anyone on the ground. */
+   gentle pain light glowing over the figure, before settling home
+   to the exact stance it started from. Exactly 1.5s (retimed
+   2026-12-17: a SLIGHT stutter — smaller steps, 15px max travel,
+   a small rock/flinch per step), one-shot WAAPI, no film, and NO
+   fall: crits never put anyone on the ground. */
 function stageCritStutter(f) {
   if (S.over || S.defeat) return;
   const dir = sceneSideOf(f) === "left" ? -1 : 1; /* backward = away from the rival, toward the victim's own edge of the street */
   const shade = figureShade(f);
-  const s1 = 13, s2 = 25, s3 = 33;
+  const s1 = 6, s2 = 11, s3 = 15; /* SLIGHT (Jimmy, 2026-12-17): the max travel is 15px — under half the old 33px */
   try {
     const an = shade.animate([
       { transform: "translate(-50%,-50%) translateX(0px) scaleY(1)", opacity: 0 },
-      { transform: "translate(-50%,-50%) translateX(" + (-dir * 3) + "px) scaleY(.99)", opacity: .85, offset: .07 },
-      { transform: "translate(-50%,-50%) translateX(" + (dir * 2) + "px) scaleY(1)", opacity: .9, offset: .14 },
-      { transform: "translate(-50%,-50%) translateX(" + (dir * s1) + "px) scaleY(.985)", opacity: .95, offset: .3 },
-      { transform: "translate(-50%,-50%) translateX(" + (dir * s1) + "px) scaleY(.985)", opacity: .95, offset: .43 },
-      { transform: "translate(-50%,-50%) translateX(" + (dir * s2) + "px) scaleY(.99)", opacity: .95, offset: .58 },
-      { transform: "translate(-50%,-50%) translateX(" + (dir * s2) + "px) scaleY(.99)", opacity: .9, offset: .69 },
-      { transform: "translate(-50%,-50%) translateX(" + (dir * s3) + "px) scaleY(1)", opacity: .8, offset: .8 },
+      { transform: "translate(-50%,-50%) translateX(" + (-dir * 2) + "px) scaleY(.98)", opacity: .8, offset: .06 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * 1) + "px) scaleY(1)", opacity: .85, offset: .12 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s1) + "px) scaleY(.985)", opacity: .95, offset: .22 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s1) + "px) scaleY(1)", opacity: .95, offset: .3 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s1) + "px) scaleY(1)", opacity: .95, offset: .38 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s2) + "px) scaleY(.985)", opacity: .95, offset: .5 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s2) + "px) scaleY(1)", opacity: .92, offset: .58 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s2) + "px) scaleY(1)", opacity: .92, offset: .64 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s3) + "px) scaleY(.99)", opacity: .85, offset: .76 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * s3) + "px) scaleY(1)", opacity: .85, offset: .82 },
+      { transform: "translate(-50%,-50%) translateX(" + (dir * 7) + "px) scaleY(1)", opacity: .55, offset: .9 },
       { transform: "translate(-50%,-50%) translateX(0px) scaleY(1)", opacity: 0, offset: 1 }
-    ], { duration: 900, easing: "ease-out" });
+    ], { duration: 1500, easing: "linear" }); /* exactly 1.5s, LINEAR between keyframes so the holds stay holds — a stepped stagger (step at .22 / hold to .38, step at .50 / hold to .64, step at .76 / hold to .82, recovery step at .90), never a smooth slide; it plays inside the first 1.5s of the 2.0s invincibility window */
     an.onfinish = function(){ shade.remove(); };
   } catch(e) { shade.remove(); }
-  castLightAtFigure(f, "255,110,80", { peak: .55, dur: 500, reflect: .6, rim: .7, shadow: .3 }); /* the pain flash burns over the figure */
+  castLightAtFigure(f, "255,110,80", { peak: .35, dur: 500, reflect: .4, rim: .5, shadow: .2 }); /* the pain flash glows gently over the figure — softened with the retime */
   const c = figureCenter(f);
   const feetY = c.y + c.r.height * .38;
-  dustBurst(c.x + dir * s1 * .6, feetY, .8);
-  schedule(.34, function(){ dustBurst(c.x + dir * s2 * .8, feetY, .7); });
-  schedule(.6, function(){ dustBurst(c.x + dir * s3, feetY, .55); });
+  dustBurst(c.x, feetY, .5); /* the flinch puff at the feet */
+  schedule(.33, function(){ dustBurst(c.x + dir * s1, feetY, .55); }); /* STEP 1 lands at 0.33s — a dust puff at the feet */
+  schedule(.75, function(){ dustBurst(c.x + dir * s2, feetY, .5); }); /* STEP 2 lands at 0.75s — a dust puff at the feet */
+  schedule(1.14, function(){ dustBurst(c.x + dir * s3, feetY, .45); }); /* STEP 3 lands at 1.14s — a dust puff at the feet */
 }
 /* A CRIT LANDS — fired from resolveOrb's orbHit wrapper the
    instant an orb's damage lands and the 20% roll comes up: the
@@ -10166,9 +10259,11 @@ function toggleSound() {
 /* ============================ PICKER — THREE FIGHTERS, TWO STEPS ============================
    STEP 1: tap YOUR fighter — the tapped card takes the chosen
    treatment and locks as yours. STEP 2: the prompt switches to
-   the rival — the other two cards stay tappable (the choice can
-   move between them), your own card stays locked/shown as yours.
-   START DUEL arms once both picks stand. */
+   the rival — the other cards stay tappable (the choice can
+   move between them), your own card stays shown as yours.
+   START DUEL arms once both picks stand. Re-tapping a selected
+   card DESELECTS it (2026-12-17): your fighter's card clears both
+   picks, the rival's card clears only the rival. */
 const PICK_KEYS = ["sword", "mage", "surge", "void", "misty"];
 const PICK_EL = { sword: $("pickSword"), mage: $("pickMage"), surge: $("pickSurge"), void: $("pickVoid"), misty: $("pickMisty") };
 const PICK_TAG = { sword: $("tagSword"), mage: $("tagMage"), surge: $("tagSurge"), void: $("tagVoid"), misty: $("tagMisty") };
@@ -10187,14 +10282,41 @@ function updatePickerUI() {
   refreshStartBtn();
 }
 function onPick(key) {
+  /* DESELECT (Jimmy, 2026-12-17): tapping the currently selected
+     fighter's card AGAIN deselects them — in BOTH steps. Re-tapping
+     YOUR fighter clears your pick AND the rival pick made against
+     it, returning to STEP 1; re-tapping the RIVAL clears only the
+     rival, returning to STEP 2. updatePickerUI() follows the picks,
+     so the card's selected highlight and the gold YOUR FIGHTER tag
+     clear with the pick, and START DUEL disables again until both
+     picks stand. Any deselect also cancels the scene-film prime —
+     a stale prime never survives a changed matchup. */
+  if (S.picked && key === S.picked) {
+    S.picked = null; S.rival = null;
+    sfx.click();
+    updatePickerUI();
+    try { cancelScenePrime(); } catch(e) { orbDiag("onPick deselect prime: " + (e && e.message ? e.message : e)); }
+    return;
+  }
+  if (S.rival && key === S.rival) {
+    S.rival = null;
+    sfx.click();
+    updatePickerUI();
+    try { cancelScenePrime(); } catch(e) { orbDiag("onPick deselect prime: " + (e && e.message ? e.message : e)); }
+    return;
+  }
   if (!S.picked) { S.picked = key; }
   else if (key !== S.picked) { S.rival = key; }
-  else return; /* your own card is locked once chosen — it cannot become the rival */
+  else return; /* unreachable guard — the deselect branches above take the same-key taps */
   sfx.click();
   updatePickerUI();
+  /* LOOP-SPEED PRIME: once both picks stand the matchup is known —
+     warm its scene film inside this very tap gesture (a changed
+     rival re-primes the new matchup the same way) */
+  try { primeSceneForPicks(); } catch(e) { orbDiag("onPick prime: " + (e && e.message ? e.message : e)); }
 }
 PICK_KEYS.forEach(function(k){ PICK_EL[k].addEventListener("click", function(){ onPick(k); }); });
-$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } });
+$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { cancelScenePrime(); } catch(e) {} /* the prime retires — the film is live now, at full speed from its picker warm-up */ try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } });
 $("soundBtn").addEventListener("click", toggleSound);
 $("soundBtn2").addEventListener("click", toggleSound);
 /* iOS unlock insurance: ANY tap anywhere re-primes the synth
@@ -10216,7 +10338,7 @@ $("changeBtn").addEventListener("click", function(){
   bareMode = false; try { $("sceneBox").classList.remove("baremode"); } catch(e) {} /* stall watchdog: bare mode ends with the match — the start screen stages in full mode */
   try { qReset(); } catch(e) { orbDiag("changeBtn qualityGuard: " + (e && e.message ? e.message : e)); } /* the adaptive quality guard resets to tier 0 back at the start screen */
   stageScene("sword", "mage"); /* the film staging is restored exactly as it was — a Surge still never lingers into the next duel */
-  S.picked = null; S.rival = null; updatePickerUI(); /* the picker restarts at STEP 1 — a fresh fighter and rival choice */
+  S.picked = null; S.rival = null; updatePickerUI(); try { cancelScenePrime(); } catch(e) {} /* no prime survives the return to the picker */ /* the picker restarts at STEP 1 — a fresh fighter and rival choice */
   $("readout").classList.remove("battle"); resetReadoutForce();
   document.body.classList.add("prestart");
   $("endScreen").classList.add("hidden");
@@ -10382,7 +10504,7 @@ if (sceneVidEl) {
   try {
   sceneVidEl.muted = true;
   sceneVidEl.defaultMuted = true;
-  sceneVidEl.addEventListener("playing", function(){ sceneVidEl.classList.add("on"); markFilmReady(); });
+  sceneVidEl.addEventListener("playing", function(){ if (S.screen === "game") sceneVidEl.classList.add("on"); markFilmReady(); }); /* the picker prime plays this film invisibly behind the start screen — the .on reveal waits for the battle (wantPlay adds it at START for an already-playing prime) */
   sceneVidEl.addEventListener("canplaythrough", markFilmReady);
   sceneVidEl.addEventListener("canplay", function(){ if (sceneVidEl.readyState >= 3) markFilmReady(); });
   sceneVidEl.addEventListener("error", function(){
