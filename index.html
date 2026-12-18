@@ -10374,7 +10374,7 @@ function loop(ts) {
   /* media housekeeping runs LAST in the tick, each in its own
      guard, so a music/storm failure can never starve game time,
      the clock, or orb forming */
-  try { if (!bareMode) musicWatchdog(); } catch(e) { orbDiag("loop musicWatchdog: " + (e && e.message ? e.message : e)); } /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off); skipped in bare mode */
+  try { musicWatchdog(); } /* runs even in bare mode (Jimmy, 2026-12-18): it is the only resume path for the music element iOS pauses at film starts — bare mode must never strand Goliath */ catch(e) { orbDiag("loop musicWatchdog: " + (e && e.message ? e.message : e)); } /* Goliath plays straight through — resume it if anything stranded it (never fights PAUSE / verdict / SOUND off); skipped in bare mode */
   try { if (!bareMode) pollLightning(); } catch(e) { orbDiag("loop pollLightning: " + (e && e.message ? e.message : e)); } /* cinematic lightning, scheduled off the ambience element's own position (it self-gates on paused / verdict / not-playing); skipped in bare mode */
   try { if (!bareMode) windTick(); } catch(e) { orbDiag("loop windTick: " + (e && e.message ? e.message : e)); } /* wind-in-clothes warp for the still pairings — S.gtime-driven, so PAUSE / holds / the Electric freeze hold it mid-gust; a failure here must never break the loop; skipped in bare mode */
   try { gonePlateTick(); } catch(e) { orbDiag("loop gonePlateTick: " + (e && e.message ? e.message : e)); } /* the death-show clean plate rides the still's drift transform — no-op unless a GONE COVER is live; runs even in bare mode so a rescued loop never unglues the cover */
@@ -10877,7 +10877,7 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "5eef847";
+    var STAMP = "5d292ca";
     if (!STAMP || STAMP === "0c4267b") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
