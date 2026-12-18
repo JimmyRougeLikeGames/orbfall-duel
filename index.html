@@ -1953,7 +1953,7 @@
     <div id="filmZone">
     <div id="sceneBox">
       <img id="sceneStill" src="i-83f4550582.webp" alt="BlackJack and Sayj standing weaponless in a ruined city street under a stormy sky, magic fire in their raised hands" />
-      <img id="sceneVid" alt="" aria-hidden="true" src="i-eade695e74.webp">
+      <canvas id="sceneVid" width="576" height="384" src="i-2555cfa6da.jpg" aria-hidden="true"></canvas>
       <!-- STILL-MODE ATMOSPHERE (see the stylesheet block): rain,
            wind gusts, ground mist, storm breath and motes that
            give the Surge / Voidlord still matchups continuous
@@ -3963,15 +3963,15 @@ function windTick() {
    error handler at boot). Only the BlackJack–Sayj film matchup is
    untouched (it keeps the home living-scene film). */
 const SCENE_LOOPS = {
-  "surge-sword": "i-fb19c9aa5c.webp",
-  "surge-mage": "i-963066dc76.webp",
-  "void-sword": "i-b1fa835a7a.webp",
-  "void-mage": "i-90a8ad659d.webp",
-  "void-surge": "i-ae3aa18c20.webp",
-  "misty-sword": "i-a7ac6b6430.webp",
-  "misty-mage": "i-50ea7b726f.webp",
-  "misty-surge": "i-11c5d635af.webp",
-  "misty-void": "i-cf55d34499.webp"
+  "surge-sword": "i-28850f54c0.jpg",
+  "surge-mage": "i-c78512259e.jpg",
+  "void-sword": "i-ee65278b27.jpg",
+  "void-mage": "i-6ba54c5155.jpg",
+  "void-surge": "i-48d806b24c.jpg",
+  "misty-sword": "i-dd2f2005ab.jpg",
+  "misty-mage": "i-9f7899480b.jpg",
+  "misty-surge": "i-24f715f3b4.jpg",
+  "misty-void": "i-51b798f020.jpg"
 };
 /* the poster / fallback still under each loop — the pairing's own
    matchup still, so the stage is never empty while the loop loads
@@ -10733,7 +10733,84 @@ function shimImgFilm(el) {
     try { el.dispatchEvent(new Event("canplay")); el.dispatchEvent(new Event("canplaythrough")); if (playing) el.dispatchEvent(new Event("playing")); } catch(e) {}
   });
 }
-shimImgFilm(sceneVidEl);
+
+/* FILMSTRIP SCENE PLAYER (2026-12-18, the choppiness fix): the
+   scene loops and the home film are JPG FILMSTRIP SHEETS — 80
+   frames of 576x384 in a 10x8 grid — drawn onto this canvas.
+   An animated image made the phone's CPU decode every frame on
+   the main thread, stuttering the whole game with it; a sheet
+   decodes ONCE (during picking) and each frame after that is a
+   single GPU blit on a steady 10fps clock, so the orbs, timers
+   and scene all move smooth. The player speaks the same small
+   video-API slice as the image shim (play/pause/paused/
+   readyState/currentTime/ended/canPlayType/load + the playing/
+   canplay/error events), so staging, gates and holds work
+   unchanged. Pausing truly freezes the frame on the canvas. */
+function shimSheetFilm(el) {
+  if (!el || el.__shimmed) return;
+  el.__shimmed = true;
+  const CW = 576, CH = 384, COLS = 10, FRAMES = 80, FRAME_MS = 100;
+  let img = null, loaded = false, playing = false, raf = 0, t0 = 0, held = 0, hold = false;
+  function draw() {
+    if (!img) return;
+    const t = playing ? (performance.now() - t0) : held;
+    const i = Math.floor(t / FRAME_MS) % FRAMES;
+    try { el.getContext("2d").drawImage(img, (i % COLS) * CW, Math.floor(i / COLS) * CH, CW, CH, 0, 0, el.width, el.height); } catch(e) {}
+  }
+  function drive() {
+    raf = 0;
+    if (!playing) return;
+    draw();
+    raf = requestAnimationFrame(drive);
+  }
+  Object.defineProperty(el, "src", {
+    get: function() { return el.getAttribute("src") || ""; },
+    set: function(url) {
+      el.setAttribute("src", url || "");
+      img = null; loaded = false;
+      if (!url) return;
+      const im = new Image();
+      im.onload = function() {
+        img = im; loaded = true;
+        try { el.dispatchEvent(new Event("canplay")); el.dispatchEvent(new Event("canplaythrough")); } catch(e) {}
+        if (playing || !hold) { playing = true; t0 = performance.now() - held; if (!raf) raf = requestAnimationFrame(drive); try { el.dispatchEvent(new Event("playing")); } catch(e) {} }
+        draw();
+      };
+      im.onerror = function() { try { el.dispatchEvent(new Event("error")); } catch(e) {} };
+      im.src = url;
+    }
+  });
+  if (el.getAttribute("src")) { el.src = el.getAttribute("src"); }
+  el.play = function() {
+    hold = false;
+    if (!playing) {
+      playing = true; t0 = performance.now() - held;
+      if (loaded) { if (!raf) raf = requestAnimationFrame(drive); try { el.dispatchEvent(new Event("playing")); } catch(e) {} }
+    }
+    return Promise.resolve();
+  };
+  el.pause = function() {
+    hold = true;
+    if (playing) held = performance.now() - t0;
+    playing = false;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  };
+  el.load = function() {};
+  el.canPlayType = function() { return ""; };
+  try {
+    Object.defineProperty(el, "paused", { get: function() { return !playing; } });
+    Object.defineProperty(el, "ended", { get: function() { return false; } });
+    Object.defineProperty(el, "readyState", { get: function() { return loaded ? 4 : (el.getAttribute("src") ? 2 : 0); } });
+    Object.defineProperty(el, "complete", { get: function() { return loaded; } });
+    Object.defineProperty(el, "naturalWidth", { get: function() { return loaded ? CW : 0; } });
+    Object.defineProperty(el, "currentTime", {
+      get: function() { return ((playing ? (performance.now() - t0) : held) / 1000) % 8; },
+      set: function(t) { held = (t || 0) * 1000; if (playing) t0 = performance.now() - held; draw(); }
+    });
+    Object.defineProperty(el, "duration", { get: function() { return 8; } });
+  } catch(e) {}
+}
+shimSheetFilm(sceneVidEl);
 shimImgFilm(vidClipEl);
 
 /* START-GATE WATCHDOG: if the gate is still closed 2.5 seconds after
@@ -10773,8 +10850,8 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "08e35c4";
-    if (!STAMP || STAMP === "08e35c4") return;
+    var STAMP = "0d0c5c8";
+    if (!STAMP || STAMP === "0d0c5c8") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
       var live = (t || "").trim();
