@@ -3542,7 +3542,7 @@ function saveRecord(){ try { localStorage.setItem("orbfallDuelRecord", JSON.stri
 /* ============================ HELPERS ============================ */
 function rnd(a, b){ return a + Math.random() * (b - a); }
 function rndi(a, b){ return Math.floor(rnd(a, b + 1)); }
-function fighterEl(f){ return $(f.side === "left" ? "anchorL" : "anchorR"); }
+function fighterEl(f){ return $(sceneSideOf(f) === "left" ? "anchorL" : "anchorR"); } /* FILM-TRUE (2026-12-18): was seat-based — orb targets/pops landed on the wrong body when the player picked a right-standing fighter */
 /* THE TRUE FILM FIGURE — the scene film always shows BlackJack at
    anchorL (x≈27%) and Sayj at anchorR (x≈73%), whichever side each
    is playing FROM: fighterEl() above is side-based (the player is
@@ -10865,7 +10865,7 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "54944b2";
+    var STAMP = "56e4e73";
     if (!STAMP || STAMP === "0c4267b") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
