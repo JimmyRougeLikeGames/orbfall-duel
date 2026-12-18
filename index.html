@@ -4118,6 +4118,7 @@ function setSceneFilm(src) {
     if (S.screen !== "game" && !scenePriming) return;
     if (sv.classList.contains("hidden")) return;
     try { sv.muted = true; } catch(e) {} /* the scene film is always silent */
+    lastVideoPlayAt = Date.now();
     const p = sv.play(); if (p && p.catch) p.catch(function(){});
     /* a primed film is ALREADY playing when START lands, so no fresh
        'playing' event fires to fade it in — reveal it directly */
@@ -7404,8 +7405,10 @@ const SPEC_FILM_SECS = 5.6; /* every special film's full length (remapped solos)
    DET_VIS_SECS (1.45s), in the same instant the damage lands; the
    aftermath plays at natural speed. No seek, no rate tricks. */
 function playSpecialFilm(f) {
+  if (stillOnlyViewer) return; /* learned viewer: no film — the drawn detonation carries the cast, no player pop-up */
   const src = SPECIAL_FILMS[f.key];
   if (!src) return;
+  lastVideoPlayAt = Date.now();
   playClip(src, { impact: DET_VIS_SECS, end: SPEC_FILM_SECS + 0.05 }, {}, { wide: true, flip: (f === S.bot) });
 }
 function endSpecialFilm() {
@@ -7558,7 +7561,7 @@ function startDetonation(f) {
      sequence remains only as the fallback for a caster with no
      film. Damage, the orb stop and the impact timing below are
      untouched — the film is the visual, the impact is the hit. */
-  if (!SPECIAL_FILMS[f.key]) {
+  if (!SPECIAL_FILMS[f.key] || stillOnlyViewer) {
     detRingVisual(f);         /* the sequence starts: light blooms around the caster... */
     detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
     detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
@@ -10536,6 +10539,27 @@ function resolveMediaURL(u) {
 let sceneReady = false;
 let filmReady = false;
 let filmFailed = false;
+/* LEARNED STILL-ONLY VIEWER (2026-12-18): Jimmy's in-app viewer
+   hands any playing film to the iOS player — at battle start he
+   got the loop alone in the player ("no orbs, no game play") and
+   had to press the player's X to reach the game, EVERY start.
+   The game now LEARNS from the first grab: a fullscreen refusal
+   right at a play attempt is remembered (localStorage), and in
+   that viewer the game never plays a film again — battles stage
+   on the stills from the first frame, specials are carried by
+   the drawn detonation, and no player ever pops up. Safari has
+   its own storage and keeps its films. One X press teaches it;
+   after that, starts go straight into the game. */
+let stillOnlyViewer = false;
+let lastVideoPlayAt = 0;
+try { stillOnlyViewer = localStorage.getItem("orfb_still_only") === "1"; } catch(e) {}
+if (stillOnlyViewer) filmFailed = true;
+function learnStillOnlyViewer() {
+  if (stillOnlyViewer) return;
+  if (Date.now() - lastVideoPlayAt > 2500) return; /* only a grab right at a play attempt teaches the lesson */
+  stillOnlyViewer = true;
+  try { localStorage.setItem("orfb_still_only", "1"); } catch(e) {}
+}
 let gateTimedOut = false;
 function startGateOpen() { return sceneReady && (filmReady || filmFailed || gateTimedOut); }
 function refreshStartBtn() {
@@ -10601,6 +10625,7 @@ if (sceneVidEl) {
      picture — becomes the world, and no code path will call play()
      on the film again), and leave the evidence on the diag line. */
   sceneVidEl.addEventListener("webkitbeginfullscreen", function(){
+    learnStillOnlyViewer();
     filmFailed = true;
     try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch(e) {}
     try { sceneVidEl.pause(); } catch(e) {}
@@ -10680,6 +10705,7 @@ if (sceneVidEl) {
 const vidClipEl = $("vidClip");
 if (vidClipEl) {
   vidClipEl.addEventListener("webkitbeginfullscreen", function(){
+    learnStillOnlyViewer();
     try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch(e) {}
     try { vidClipEl.pause(); } catch(e) {}
     orbDiag("FS-BLOCKED clip: native fullscreen refused");
@@ -10724,8 +10750,8 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "12b17db";
-    if (!STAMP || STAMP === "12b17db") return;
+    var STAMP = "0c4267b";
+    if (!STAMP || STAMP === "0c4267b") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
       var live = (t || "").trim();
