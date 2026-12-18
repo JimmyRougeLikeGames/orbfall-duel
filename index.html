@@ -217,6 +217,14 @@
   #sceneVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
     z-index: 1; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
   #sceneVid.on { opacity: 1; }
+  /* SCENE CANVAS RESCUE: the canvas takes the film's exact place
+     when a viewer hands the playing film to the native player —
+     the film keeps playing as a hidden 2px source and its frames
+     are painted here instead (see enterSceneCanvasMode) */
+  #sceneCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    z-index: 1; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+  #sceneCanvas.on { opacity: 1; }
+  #sceneVid.srcOnly { inset: auto; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; z-index: 0; }
   /* ---------- STILL-MODE ATMOSPHERE (presentation only — no
      gameplay, timing, damage or audio is touched by anything in
      this block). In the BlackJack–Sayj film matchup the world
@@ -1957,6 +1965,7 @@
         <source src="v-ee54410d3b.mp4" type="video/mp4; codecs=&quot;hvc1.1.6.L93.B0&quot;">
         <source id="sceneVidFallback" src="v-73e8c8d84c.mp4" type="video/mp4">
       </video>
+      <canvas id="sceneCanvas" width="960" height="640" aria-hidden="true"></canvas>
       <!-- STILL-MODE ATMOSPHERE (see the stylesheet block): rain,
            wind gusts, ground mist, storm breath and motes that
            give the Surge / Voidlord still matchups continuous
@@ -4046,7 +4055,39 @@ let scenePriming = false; /* true while a picker-phase prime is live */
    buffered, so it starts at full speed. A prime that PLAYED in the
    picker could leave the film in a state some webviews never
    recovered from at START — no loop at all. */
-let scenePrimeLoadOnly = false; /* true only for the duration of a picker prime's setSceneFilm call */
+let scenePrimeLoadOnly = false;
+/* SCENE CANVAS RESCUE (2026-12-18): in a viewer that hands a
+   playing <video> to the native fullscreen player (Jimmy's in-app
+   viewer — his screenshot showed the 8-second loop sitting in the
+   iOS player at battle start, and the old handler then killed the
+   film for the whole session: "still is the stage"), the first
+   fullscreen attempt now switches the scene film to this canvas:
+   the video shrinks to a 2px hidden source (a video the viewer
+   cannot see is not presented) and its frames are painted onto
+   the canvas, which takes the film's place over the still. If
+   even the hidden source gets presented, the second block gives
+   up to the still, as before. */
+let sceneCanvasMode = false;
+let scenePaintTimer = 0;
+function paintSceneCanvas() {
+  if (!sceneCanvasMode) return;
+  const sv = $("sceneVid"), cv = $("sceneCanvas");
+  if (!sv || !cv) return;
+  if (filmFailed || sv.classList.contains("hidden")) { cv.classList.remove("on"); return; }
+  if (S.screen !== "game" || S.paused || clipJob) return; /* the held frame stays — a clip covers the scene anyway */
+  if (sv.readyState < 2 || sv.paused) return;
+  try { cv.getContext("2d").drawImage(sv, 0, 0, cv.width, cv.height); } catch(e) {}
+}
+function enterSceneCanvasMode() {
+  const sv = $("sceneVid"), cv = $("sceneCanvas");
+  if (!sv || !cv) { filmFailed = true; return; }
+  sceneCanvasMode = true;
+  sv.classList.add("srcOnly");
+  sv.classList.remove("on");
+  cv.classList.add("on");
+  if (!scenePaintTimer) scenePaintTimer = setInterval(paintSceneCanvas, 33);
+  try { const p = sv.play(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
+} /* true only for the duration of a picker prime's setSceneFilm call */
 let scenePrimeKey = null; /* the pair key the live prime holds: "home" or a SCENE_LOOPS key */
 /* the pair key stageScene() would stage for a directed pairing —
    the same precedence it uses: Misty first, then Voidlord, then
@@ -6271,7 +6312,7 @@ function clearFighterFx() {
   });
 }
 
-function launchProjectile(f, from, foe, orb, onHit) {
+function launchProjectile(f, from, foe, orb, onHit, viaHand) {
   const to = centerOf(fighterEl(foe));
   const p = document.createElement("div");
   p.className = "proj big";
@@ -6279,18 +6320,38 @@ function launchProjectile(f, from, foe, orb, onHit) {
   p.dataset.fam = orb.family;
   p.style.left = from.x + "px"; p.style.top = from.y + "px";
   fx().appendChild(p);
-  const dx = to.x - from.x, dy = to.y - from.y;
   /* CRIT-SYSTEM v1: an empowered orb flies BIGGER — a fatter scale
      through the arc, a heavier glow, and a larger bloom where it
      lands */
   const empFly = !!orb._empMult;
   if (empFly) p.style.boxShadow = "0 0 34px 12px " + orbAccent(orb) + "aa";
-  const an = p.animate([
-    { transform: "translate(0,0) scale(1)" },
-    { transform: "translate(" + (dx * .5) + "px," + (dy * .5 - 46) + "px) scale(" + (empFly ? 1.75 : 1.3) + ")", offset: .55 },
-    { transform: "translate(" + dx + "px," + dy + "px) scale(" + (empFly ? 1.45 : 1.05) + ")" }
-  ], { duration: 460, easing: "cubic-bezier(.3,.6,.4,1)" });
-  an.onfinish = function(){ p.remove(); flashAt(to.x, to.y, orbAccent(orb), empFly ? 300 : 170); onHit(); };
+  const startArc = function(ox, oy) {
+    p.style.left = ox + "px"; p.style.top = oy + "px";
+    const dx = to.x - ox, dy = to.y - oy;
+    const an = p.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + (dx * .5) + "px," + (dy * .5 - 46) + "px) scale(" + (empFly ? 1.75 : 1.3) + ")", offset: .55 },
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + (empFly ? 1.45 : 1.05) + ")" }
+    ], { duration: 460, easing: "cubic-bezier(.3,.6,.4,1)" });
+    an.onfinish = function(){ p.remove(); flashAt(to.x, to.y, orbAccent(orb), empFly ? 300 : 170); onHit(); };
+  };
+  /* TO THE HANDS FIRST (Jimmy's order, 2026-12-18 — "make surge
+     and other characters go to their hands then to bot like the
+     first creation"): an original cast rises from its row slot to
+     the caster's conjuring palm, gathers there, and only then
+     flies at the rival — every fighter, both seats. A deflected
+     return (viaHand false) flies straight, as a bounce should. */
+  if (viaHand) {
+    const palm = handPoint(f, "palm");
+    const hx = palm.x - from.x, hy = palm.y - from.y;
+    const leg = p.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + hx + "px," + hy + "px) scale(1.18)" }
+    ], { duration: 210, easing: "cubic-bezier(.3,.7,.4,1)" });
+    leg.onfinish = function(){ startArc(palm.x, palm.y); };
+  } else {
+    startArc(from.x, from.y);
+  }
 }
 function fireOrb(f, orb, from) {
   if (!orb) return;
@@ -6301,17 +6362,33 @@ function fireOrb(f, orb, from) {
   playGrunt(f.key, "launch" + (1 + ((Math.random() * 2) | 0))); /* the launcher's effort grunt — one of two variants */
   sfx.launchSwish(f === S.bot); /* ...with the extra bright SWWIISHHH stacked on the launch */
   if (SELF_TYPES[orb.type]) {
-    /* heal / shield / buff / charge: the orb bursts on its own holder */
-    flashAt(from.x, from.y, orbAccent(orb), orb._empMult ? 240 : 130); /* CRIT-SYSTEM v1: an empowered self-orb bursts bigger on its holder */
-    schedule(.32, function() {
-      if (S.over) { finishAction(f); return; }
-      resolveOrb(f, foe, orb, function(){ finishAction(f); });
-    }, true); /* orb-bound: a detonation's orb-stop shifts the resolution */
+    /* heal / shield / buff / charge: the orb flies to its holder's
+       palm and bursts THERE (Jimmy's order, 2026-12-18 — ANY orb
+       goes to the hand first), then resolves on the holder */
+    const palmS = handPoint(f, "palm");
+    const g = document.createElement("div");
+    g.className = "proj big";
+    g.style.setProperty("--oc", orb.color);
+    g.dataset.fam = orb.family;
+    g.style.left = from.x + "px"; g.style.top = from.y + "px";
+    fx().appendChild(g);
+    const legS = g.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + (palmS.x - from.x) + "px," + (palmS.y - from.y) + "px) scale(1.18)" }
+    ], { duration: 210, easing: "cubic-bezier(.3,.7,.4,1)" });
+    legS.onfinish = function() {
+      g.remove();
+      flashAt(palmS.x, palmS.y, orbAccent(orb), orb._empMult ? 240 : 130); /* CRIT-SYSTEM v1: an empowered self-orb bursts bigger on its holder */
+      schedule(.12, function() {
+        if (S.over) { finishAction(f); return; }
+        resolveOrb(f, foe, orb, function(){ finishAction(f); });
+      }, true); /* orb-bound: a detonation's orb-stop shifts the resolution */
+    };
   } else {
     launchProjectile(f, from, foe, orb, function() {
       if (S.over) { finishAction(f); return; }
       arriveOrb(f, foe, orb, function(){ finishAction(f); });
-    });
+    }, true);
   }
 }
 /* ============================ WALL ARRIVAL CHECK ============================
@@ -10541,6 +10618,7 @@ if (sceneVidEl) {
   sceneVidEl.addEventListener("error", function(){
     filmFailed = true; /* the still becomes the world — never a broken stage */
     sceneVidEl.classList.remove("on");
+    const cvE = $("sceneCanvas"); if (cvE) cvE.classList.remove("on");
     refreshStartBtn();
     /* LIVING LOOPS: if the failed film was a matchup loop, restage
        the live matchup on its pose still — filmFailed now routes
@@ -10557,12 +10635,22 @@ if (sceneVidEl) {
      picture — becomes the world, and no code path will call play()
      on the film again), and leave the evidence on the diag line. */
   sceneVidEl.addEventListener("webkitbeginfullscreen", function(){
-    filmFailed = true;
     try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch(e) {}
-    try { sceneVidEl.pause(); } catch(e) {}
-    sceneVidEl.classList.remove("on");
+    if (sceneCanvasMode) {
+      /* even the hidden source was presented — give up to the still */
+      filmFailed = true;
+      try { sceneVidEl.pause(); } catch(e) {}
+      sceneVidEl.classList.remove("on");
+      const cvB = $("sceneCanvas"); if (cvB) cvB.classList.remove("on");
+      refreshStartBtn();
+      orbDiag("FS-BLOCKED twice: still is the stage");
+      return;
+    }
+    /* first block: rescue the film onto the canvas instead of
+       losing it for the whole session */
+    orbDiag("FS-BLOCKED: scene film rescued to canvas");
+    enterSceneCanvasMode();
     refreshStartBtn();
-    orbDiag("FS-BLOCKED: native fullscreen refused - still is the stage");
   });
   /* with <source> children, a failed source's error fires on the
      SOURCE element, not the video — and the browser silently falls
