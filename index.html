@@ -3422,6 +3422,7 @@ function endClipJob() {
   if (job.cbs.onEnd) job.cbs.onEnd();
   if (!clipQueue.length) { document.body.classList.remove("filmlive"); releaseSceneAfterClip(); }
   pumpClips();
+  if (!clipJob && pendingCasts.length && !S.over && !S.defeat) { const pc = pendingCasts.shift(); try { fireSpecial(pc.f); } catch(e) {} } /* a held cast fires the moment the screen frees */
 }
 function pollClips() {
   if (!clipJob) return;
@@ -3442,7 +3443,7 @@ function pollClips() {
     clipJob.impacted = true;
     if (clipJob.cbs.onImpact) clipJob.cbs.onImpact();
   }
-  if (gt >= clipJob.timing.end || v.ended) {
+  if (v.ended || (gt >= clipJob.timing.end && (!clipJob.wide || (v.duration && v.currentTime >= v.duration - 0.05))) || (clipJob.wide && gt >= clipJob.timing.end + 2.5)) { /* a special film is never cut by the job clock: the job ends when the FILM ends (hard cap +2.5s) */
     /* an early v.ended must not swallow the impact beat: if the film
        finished before game time reached the beat (timer throttling
        let the video clock outrun the game clock), the beat is due —
@@ -3463,6 +3464,7 @@ function pollClips() {
 }
 function resetClips() {
   clipQueue.length = 0; clipJob = null; clipFrozen = false;
+  pendingCasts.length = 0; /* no held cast survives a reset */
   orbStopUntil = -1; orbFrozenAnims = []; /* no orb-stop survives a reset */
   pendingDetonations = 0; S.bellPending = false; /* ...and no pending impact or held bell verdict does either */
   const v = $("vidClip");
@@ -3473,14 +3475,14 @@ function resetClips() {
 
 function newFighter(key, side) {
   return { key:key, side:side, name:FIGHTERS[key].name, hp:100, maxhp:100,
-    slots:[null,null,null], formAt:[0,0,0], recharge:RECHARGE_SECONDS, rechargeShown:RECHARGE_SECONDS, shield:0, buff:0, dot:null, dotT:0, stunned:false, stunT:0, blades:0, using:false,
+    slots:[null,null,null], formAt:[0,0,0], recharge:RECHARGE_SECONDS, rechargeShown:RECHARGE_SECONDS, shield:50, buff:0, dot:null, dotT:0, stunned:false, stunT:0, blades:0, using:false,
     veil:null, reflect:0, regen:null, regenT:0, buckled:false,
     /* SHIELD REGENERATION (JOB A): the built LEVEL persists apart
        from the pool and never decreases; shieldHurtAt is the game
        time the pool last took damage — the regen's 3s clock runs
        from it. shieldShown tracks the last pool points renderHUD
        displayed, so the regen/melt ticks repaint only on change. */
-    shieldLvl:0, shieldHurtAt:-9999, shieldShown:-1,
+    shieldLvl:5, shieldHurtAt:-9999, shieldShown:-1,
     /* SIGNATURE STATE (JOBS B/C): a standing wall (with its fx
        panel), stuck needles (with their cluster visual), the
        shield-melt deadline, and the Flame Snuff curse pair */
@@ -7478,6 +7480,7 @@ const SPEC_FILM_SECS = 5.6; /* every special film's full length (remapped solos)
    file itself so its power strikes the ground at exactly
    DET_VIS_SECS (1.45s), in the same instant the damage lands; the
    aftermath plays at natural speed. No seek, no rate tricks. */
+const warmPairFilms = {};
 function pairFilmFor(f) {
   if (!S.player || !S.bot) return null;
   const pk = pairKeyForMatchup(S.player.key, S.bot.key);
@@ -7512,16 +7515,20 @@ function playSpecialFilm(f) {
     const d = SPECIAL_PAIR_DURS[pk] && SPECIAL_PAIR_DURS[pk][f.key];
     if (d) end = d + 0.05;
   }
-  endSpecialFilm(); /* a fresh cast takes the screen at once — it never queues behind the other fighter's still-playing film (damage would land with the wrong film on screen) */
+  /* no preempt here: fireSpecial now HOLDS a cast while another
+     special film is on screen, so when this runs the screen is
+     free and the film + detonation start together */
   playClip(src, { impact: DET_VIS_SECS, end: end }, {}, { wide: true, flip: flip });
 }
 function endSpecialFilm() {
   if (clipJob && clipJob.wide) { try { endClipJob(); } catch(e) {} }
   for (let i = clipQueue.length - 1; i >= 0; i--) if (clipQueue[i].wide) clipQueue.splice(i, 1);
 }
+let pendingCasts = [];
 function fireSpecial(f) {
   if (f.recharge > 0 || S.over || S.defeat) return;
-  if (berserkFrozen()) return; /* no special fires while the Electric Berserker's freeze holds */
+  if (berserkFrozen()) return;
+  if (clipJob && clipJob.wide) { if (!pendingCasts.some(function(c){ return c.f === f; })) pendingCasts.push({ f: f }); return; } /* a special film is on screen — this cast waits for it to finish, then fires whole */ /* no special fires while the Electric Berserker's freeze holds */
   /* firing starts the 60-second recharge at once, so neither the
      player nor the bot can fire twice inside 60 seconds */
   f.recharge = RECHARGE_SECONDS;
@@ -9967,6 +9974,11 @@ function startMatch() {
   try { qReset(); } catch(e) { orbDiag("startMatch qualityGuard: " + (e && e.message ? e.message : e)); } /* the adaptive quality guard starts every match at tier 0 — full decoration */
   S.player = newFighter(pk, "left");
   S.bot = newFighter(bk, "right");
+  try {
+    [pairFilmFor(S.player), pairFilmFor(S.bot)].forEach(function(u){
+      if (u && !warmPairFilms[u]) { warmPairFilms[u] = 1; try { fetch(u); } catch(e) {} }
+    });
+  } catch(e) {}
   try { stageScene(pk, bk); } catch(e) { orbDiag("startMatch stageScene: " + (e && e.message ? e.message : e)); } /* Misty / Surge / Voidlord matchups stage on their living loops (pose stills only if the film has failed); BlackJack–Sayj restores the living-scene film and the orb stacks take their scene sides */
   /* the signature channel arms for both fighters: the first
      appearance lands 5.5 seconds of game time after match start */
@@ -10853,7 +10865,7 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "53e5a04";
+    var STAMP = "54944b2";
     if (!STAMP || STAMP === "0c4267b") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
@@ -10866,5 +10878,17 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
   } catch(e) {}
 })();
 </script>
+<style>
+/* FIT & LOCK (2026-12-18, Jimmy's order — fit and locked to any device) */
+#controlZone { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box; }
+#readout { height: 92px !important; }
+@media (max-height: 500px) {
+  #toast { display: none !important; }
+  #readout { height: 54px !important; }
+}
+.pickrow { flex: 0 1 auto; min-height: 0; }
+.pick { min-height: 0; }
+.howto { font-size: 12.5px; line-height: 1.42; -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%); mask-image: linear-gradient(180deg, #000 80%, transparent 99%); }
+</style>
 </body>
 </html>
