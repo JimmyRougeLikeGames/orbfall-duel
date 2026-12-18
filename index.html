@@ -7338,23 +7338,22 @@ const SPECIAL_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a", surge:"#5ff2d6", void:
    endMatch cut the film so the death show and the verdict stage
    on the scene itself (endSpecialFilm). */
 const SPECIAL_FILMS = {
-  sword: "v-e1555d8736.mp4",
-  mage: "v-ea3ddd3227.mp4",
-  surge: "v-f97b949d2a.mp4",
-  void: "v-bc338c3cb8.mp4",
-  misty: "v-b5e4577c72.mp4"
+  sword: "v-7d4ac1872e.mp4",
+  mage: "v-0112abd94e.mp4",
+  surge: "v-06dca990e7.mp4",
+  void: "v-1b643f8951.mp4",
+  misty: "v-35bd38cce7.mp4"
 };
-const SPEC_FILM_SECS = 8.0; /* every special film's full length */
-/* SOLO-FILM SYNC (2026-12-17): the solo films build slowly — their
-   power first strikes the ground at ~4.0-4.5s, but the impact lands
-   at DET_VIS_SECS (1.45s). Each film therefore STARTS part-way in
-   (per-fighter offset below, measured frame-by-frame) so its strike
-   hits the ground in the same instant the damage lands. */
-const SPEC_FILM_SEEK = { sword: 3.0, mage: 2.5, surge: 2.5, void: 3.0, misty: 2.5 };
+const SPEC_FILM_SECS = 5.6; /* every special film's full length (remapped solos) */
+/* SOLO-FILM REMAP (2026-12-17, Jimmy's pick — the FULL solo film from
+   the start): each film's charge-up is time-compressed inside the
+   file itself so its power strikes the ground at exactly
+   DET_VIS_SECS (1.45s), in the same instant the damage lands; the
+   aftermath plays at natural speed. No seek, no rate tricks. */
 function playSpecialFilm(f) {
   const src = SPECIAL_FILMS[f.key];
   if (!src) return;
-  playClip(src, { impact: DET_VIS_SECS, end: SPEC_FILM_SECS + 0.05 }, {}, { wide: true, flip: (f === S.bot), seekTo: SPEC_FILM_SEEK[f.key] || 0 });
+  playClip(src, { impact: DET_VIS_SECS, end: SPEC_FILM_SECS + 0.05 }, {}, { wide: true, flip: (f === S.bot) });
 }
 function endSpecialFilm() {
   if (clipJob && clipJob.wide) { try { endClipJob(); } catch(e) {} }
