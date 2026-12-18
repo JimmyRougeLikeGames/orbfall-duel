@@ -1953,10 +1953,7 @@
     <div id="filmZone">
     <div id="sceneBox">
       <img id="sceneStill" src="i-83f4550582.webp" alt="BlackJack and Sayj standing weaponless in a ruined city street under a stormy sky, magic fire in their raised hands" />
-      <video id="sceneVid" muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true">
-        <source src="v-ee54410d3b.mp4" type="video/mp4; codecs=&quot;hvc1.1.6.L93.B0&quot;">
-        <source id="sceneVidFallback" src="v-73e8c8d84c.mp4" type="video/mp4">
-      </video>
+      <img id="sceneVid" alt="" aria-hidden="true" src="i-f9cbebabb0.webp">
       <!-- STILL-MODE ATMOSPHERE (see the stylesheet block): rain,
            wind gusts, ground mist, storm breath and motes that
            give the Surge / Voidlord still matchups continuous
@@ -2057,7 +2054,7 @@
         <div id="bzkBanner"></div>
       </div>
     </div>
-    <video id="vidClip" playsinline webkit-playsinline preload="auto"></video>
+    <img id="vidClip" alt="" aria-hidden="true">
     <audio id="musicEl" preload="auto" loop></audio>
     <audio id="ambEl" preload="auto" loop></audio>
     </div><!-- /filmZone -->
@@ -3966,15 +3963,15 @@ function windTick() {
    error handler at boot). Only the BlackJack–Sayj film matchup is
    untouched (it keeps the home living-scene film). */
 const SCENE_LOOPS = {
-  "surge-sword": "v-eb7b9bf04f.mp4",
-  "surge-mage": "v-e970c918b1.mp4",
-  "void-sword": "v-508f4bdd43.mp4",
-  "void-mage": "v-7b119ac593.mp4",
-  "void-surge": "v-5ba92aa49e.mp4",
-  "misty-sword": "v-8d7439f35b.mp4",
-  "misty-mage": "v-3004ebb75e.mp4",
-  "misty-surge": "v-fe280f9c04.mp4",
-  "misty-void": "v-47d2cacff3.mp4"
+  "surge-sword": "i-cfb2ab5ae9.webp",
+  "surge-mage": "i-e66df4c7f8.webp",
+  "void-sword": "i-b0156293f9.webp",
+  "void-mage": "i-edb3f86435.webp",
+  "void-surge": "i-c4957d9a81.webp",
+  "misty-sword": "i-f3f1a6de35.webp",
+  "misty-mage": "i-f8c6740aa8.webp",
+  "misty-surge": "i-66e7d36f49.webp",
+  "misty-void": "i-92bbe57a0a.webp"
 };
 /* the poster / fallback still under each loop — the pairing's own
    matchup still, so the stage is never empty while the loop loads
@@ -7392,11 +7389,11 @@ const SPECIAL_COLORS = { sword:"#8fd0ff", mage:"#ff7a2a", surge:"#5ff2d6", void:
    endMatch cut the film so the death show and the verdict stage
    on the scene itself (endSpecialFilm). */
 const SPECIAL_FILMS = {
-  sword: "v-7d4ac1872e.mp4",
-  mage: "v-0112abd94e.mp4",
-  surge: "v-06dca990e7.mp4",
-  void: "v-1b643f8951.mp4",
-  misty: "v-35bd38cce7.mp4"
+  sword: "i-01610aa3b8.webp",
+  mage: "i-5d723c7a3c.webp",
+  surge: "i-135f8903b0.webp",
+  void: "i-d5f809f79f.webp",
+  misty: "i-28a96dce1f.webp"
 };
 const SPEC_FILM_SECS = 5.6; /* every special film's full length (remapped solos) */
 /* SOLO-FILM REMAP (2026-12-17, Jimmy's pick — the FULL solo film from
@@ -7405,7 +7402,6 @@ const SPEC_FILM_SECS = 5.6; /* every special film's full length (remapped solos)
    DET_VIS_SECS (1.45s), in the same instant the damage lands; the
    aftermath plays at natural speed. No seek, no rate tricks. */
 function playSpecialFilm(f) {
-  if (stillOnlyViewer) return; /* learned viewer: no film — the drawn detonation carries the cast, no player pop-up */
   const src = SPECIAL_FILMS[f.key];
   if (!src) return;
   lastVideoPlayAt = Date.now();
@@ -7561,7 +7557,7 @@ function startDetonation(f) {
      sequence remains only as the fallback for a caster with no
      film. Damage, the orb stop and the impact timing below are
      untouched — the film is the visual, the impact is the hit. */
-  if (!SPECIAL_FILMS[f.key] || stillOnlyViewer) {
+  if (!SPECIAL_FILMS[f.key]) {
     detRingVisual(f);         /* the sequence starts: light blooms around the caster... */
     detBeamVisual(f);         /* ...the beam shoots up (its WAAPI delay places it second)... */
     detRainVisual(f, foe);    /* ...and the power rains on the victim (delayed third) */
@@ -10539,27 +10535,10 @@ function resolveMediaURL(u) {
 let sceneReady = false;
 let filmReady = false;
 let filmFailed = false;
-/* LEARNED STILL-ONLY VIEWER (2026-12-18): Jimmy's in-app viewer
-   hands any playing film to the iOS player — at battle start he
-   got the loop alone in the player ("no orbs, no game play") and
-   had to press the player's X to reach the game, EVERY start.
-   The game now LEARNS from the first grab: a fullscreen refusal
-   right at a play attempt is remembered (localStorage), and in
-   that viewer the game never plays a film again — battles stage
-   on the stills from the first frame, specials are carried by
-   the drawn detonation, and no player ever pops up. Safari has
-   its own storage and keeps its films. One X press teaches it;
-   after that, starts go straight into the game. */
-let stillOnlyViewer = false;
+/* the learned still-only mode is GONE with the video elements:
+   clear any flag an earlier build set on this device */
 let lastVideoPlayAt = 0;
-try { stillOnlyViewer = localStorage.getItem("orfb_still_only") === "1"; } catch(e) {}
-if (stillOnlyViewer) filmFailed = true;
-function learnStillOnlyViewer() {
-  if (stillOnlyViewer) return;
-  if (Date.now() - lastVideoPlayAt > 2500) return; /* only a grab right at a play attempt teaches the lesson */
-  stillOnlyViewer = true;
-  try { localStorage.setItem("orfb_still_only", "1"); } catch(e) {}
-}
+try { localStorage.removeItem("orfb_still_only"); } catch(e) {}
 let gateTimedOut = false;
 function startGateOpen() { return sceneReady && (filmReady || filmFailed || gateTimedOut); }
 function refreshStartBtn() {
@@ -10594,6 +10573,7 @@ const HOME_SOURCES = (function(){
       else out.h264 = els[i].getAttribute("src");
     }
   } catch(e) {}
+  if (!out.h264) { try { out.h264 = sceneVidEl.getAttribute("src"); } catch(e) {} }
   return out;
 })();
 function markFilmReady() {
@@ -10618,22 +10598,7 @@ if (sceneVidEl) {
       try { stageScene(S.player.key, S.bot.key); } catch(e) { orbDiag("sceneFilm loop restage: " + (e && e.message ? e.message : e)); }
     }
   });
-  /* FULLSCREEN ESCAPE (2026-12-16): if a viewer that ignores
-     playsinline ever tries to hand this film to the native
-     fullscreen player, refuse: exit at once, mark the film failed
-     for the whole session (the still — the approved staging
-     picture — becomes the world, and no code path will call play()
-     on the film again), and leave the evidence on the diag line. */
-  sceneVidEl.addEventListener("webkitbeginfullscreen", function(){
-    learnStillOnlyViewer();
-    filmFailed = true;
-    try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch(e) {}
-    try { sceneVidEl.pause(); } catch(e) {}
-    sceneVidEl.classList.remove("on");
-    refreshStartBtn();
-    orbDiag("FS-BLOCKED: native fullscreen refused - still is the stage");
-  });
-  /* with <source> children, a failed source's error fires on the
+    /* with <source> children, a failed source's error fires on the
      SOURCE element, not the video — and the browser silently falls
      through to the next source (HEVC failing over to H.264 is the
      normal path, not an error). Only the LAST source failing means
@@ -10703,15 +10668,47 @@ if (sceneVidEl) {
   } catch(e) { orbDiag("boot sceneFilm: " + (e && e.message ? e.message : e)); }
 }
 const vidClipEl = $("vidClip");
-if (vidClipEl) {
-  vidClipEl.addEventListener("webkitbeginfullscreen", function(){
-    learnStillOnlyViewer();
-    try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch(e) {}
-    try { vidClipEl.pause(); } catch(e) {}
-    orbDiag("FS-BLOCKED clip: native fullscreen refused");
+refreshStartBtn();
+
+/* ANIMATED-IMAGE FILMS (2026-12-18 rework, Jimmy's order — "start
+   that game once it says start duel... why make so difficult"):
+   the scene loops and the special films are ANIMATED WEBP IMAGES
+   now, not <video>. An image cannot be handed to a native video
+   player, needs no play permission and no gesture, and animates
+   the moment it is on screen — in every viewer, for Jimmy and
+   for buyers. This shim gives the two <img> elements the small
+   slice of the video API the game already speaks — play, pause,
+   paused, readyState, currentTime, ended, canPlayType, load, and
+   the playing/canplay events — so every staging, gate and pump
+   path works unchanged: the beats were always on game time, the
+   film was always visual accompaniment. */
+function shimImgFilm(el) {
+  if (!el || el.__shimmed) return;
+  el.__shimmed = true;
+  let playing = false, startedAt = 0, heldAt = 0;
+  el.play = function() {
+    if (!playing) { playing = true; startedAt = performance.now() - heldAt; try { el.dispatchEvent(new Event("playing")); } catch(e) {} }
+    return Promise.resolve();
+  };
+  el.pause = function() { if (playing) { heldAt = performance.now() - startedAt; } playing = false; };
+  el.load = function() {};
+  el.canPlayType = function() { return ""; };
+  try {
+    Object.defineProperty(el, "paused", { get: function() { return !playing; } });
+    Object.defineProperty(el, "ended", { get: function() { return false; } });
+    Object.defineProperty(el, "readyState", { get: function() { return (el.complete && el.naturalWidth > 0) ? 4 : (el.getAttribute("src") ? 2 : 0); } });
+    Object.defineProperty(el, "currentTime", {
+      get: function() { return playing ? (performance.now() - startedAt) / 1000 : heldAt / 1000; },
+      set: function(t) { heldAt = (t || 0) * 1000; if (playing) startedAt = performance.now() - heldAt; }
+    });
+    Object.defineProperty(el, "duration", { get: function() { return 8; } });
+  } catch(e) {}
+  el.addEventListener("load", function() {
+    try { el.dispatchEvent(new Event("canplay")); el.dispatchEvent(new Event("canplaythrough")); if (playing) el.dispatchEvent(new Event("playing")); } catch(e) {}
   });
 }
-refreshStartBtn();
+shimImgFilm(sceneVidEl);
+shimImgFilm(vidClipEl);
 
 /* START-GATE WATCHDOG: if the gate is still closed 2.5 seconds after
    init for ANY reason — a media engine that fires neither 'playing'
@@ -10750,8 +10747,8 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "0c4267b";
-    if (!STAMP || STAMP === "0c4267b") return;
+    var STAMP = "f023157";
+    if (!STAMP || STAMP === "f023157") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
       var live = (t || "").trim();
