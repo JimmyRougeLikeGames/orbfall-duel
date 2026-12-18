@@ -6325,32 +6325,37 @@ function launchProjectile(f, from, foe, orb, onHit, viaHand) {
      lands */
   const empFly = !!orb._empMult;
   if (empFly) p.style.boxShadow = "0 0 34px 12px " + orbAccent(orb) + "aa";
-  const startArc = function(ox, oy) {
-    p.style.left = ox + "px"; p.style.top = oy + "px";
-    const dx = to.x - ox, dy = to.y - oy;
+  /* THE FLUID PATH (Jimmy's order, 2026-12-18 — "the fluid of
+     orbs going from behind them to their fire hand then to the
+     bots"): ONE unbroken flowing motion — the orb swings out
+     from behind its fighter, curves through the FIRE HAND (the
+     conjuring palm), and streams on to the rival, never stopping
+     or restarting at the hand. A deflected return (viaHand
+     false) keeps the plain straight arc, as a bounce should. */
+  if (viaHand) {
+    const palm = handPoint(f, "palm");
+    const back = (sceneSideOf(f) === "left") ? -1 : 1;
+    const bowX = (from.x + palm.x) / 2 + back * 30 - from.x;
+    const bowY = (from.y + palm.y) / 2 - 14 - from.y;
+    const pdx = palm.x - from.x, pdy = palm.y - from.y;
+    const mdx = (palm.x + to.x) / 2 - from.x, mdy = (palm.y + to.y) / 2 - 46 - from.y;
+    const edx = to.x - from.x, edy = to.y - from.y;
+    const anF = p.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + bowX + "px," + bowY + "px) scale(1.08)", offset: .18 },
+      { transform: "translate(" + pdx + "px," + pdy + "px) scale(1.18)", offset: .36 },
+      { transform: "translate(" + mdx + "px," + mdy + "px) scale(" + (empFly ? 1.75 : 1.3) + ")", offset: .68 },
+      { transform: "translate(" + edx + "px," + edy + "px) scale(" + (empFly ? 1.45 : 1.05) + ")" }
+    ], { duration: 640, easing: "cubic-bezier(.3,.6,.4,1)" });
+    anF.onfinish = function(){ p.remove(); flashAt(to.x, to.y, orbAccent(orb), empFly ? 300 : 170); onHit(); };
+  } else {
+    const dx = to.x - from.x, dy = to.y - from.y;
     const an = p.animate([
       { transform: "translate(0,0) scale(1)" },
       { transform: "translate(" + (dx * .5) + "px," + (dy * .5 - 46) + "px) scale(" + (empFly ? 1.75 : 1.3) + ")", offset: .55 },
       { transform: "translate(" + dx + "px," + dy + "px) scale(" + (empFly ? 1.45 : 1.05) + ")" }
     ], { duration: 460, easing: "cubic-bezier(.3,.6,.4,1)" });
     an.onfinish = function(){ p.remove(); flashAt(to.x, to.y, orbAccent(orb), empFly ? 300 : 170); onHit(); };
-  };
-  /* TO THE HANDS FIRST (Jimmy's order, 2026-12-18 — "make surge
-     and other characters go to their hands then to bot like the
-     first creation"): an original cast rises from its row slot to
-     the caster's conjuring palm, gathers there, and only then
-     flies at the rival — every fighter, both seats. A deflected
-     return (viaHand false) flies straight, as a bounce should. */
-  if (viaHand) {
-    const palm = handPoint(f, "palm");
-    const hx = palm.x - from.x, hy = palm.y - from.y;
-    const leg = p.animate([
-      { transform: "translate(0,0) scale(1)" },
-      { transform: "translate(" + hx + "px," + hy + "px) scale(1.18)" }
-    ], { duration: 210, easing: "cubic-bezier(.3,.7,.4,1)" });
-    leg.onfinish = function(){ startArc(palm.x, palm.y); };
-  } else {
-    startArc(from.x, from.y);
   }
 }
 function fireOrb(f, orb, from) {
@@ -6372,10 +6377,12 @@ function fireOrb(f, orb, from) {
     g.dataset.fam = orb.family;
     g.style.left = from.x + "px"; g.style.top = from.y + "px";
     fx().appendChild(g);
+    const backS = (sceneSideOf(f) === "left") ? -1 : 1;
     const legS = g.animate([
       { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + ((from.x + palmS.x) / 2 + backS * 26 - from.x) + "px," + ((from.y + palmS.y) / 2 - 12 - from.y) + "px) scale(1.08)", offset: .45 },
       { transform: "translate(" + (palmS.x - from.x) + "px," + (palmS.y - from.y) + "px) scale(1.18)" }
-    ], { duration: 210, easing: "cubic-bezier(.3,.7,.4,1)" });
+    ], { duration: 300, easing: "cubic-bezier(.3,.7,.4,1)" });
     legS.onfinish = function() {
       g.remove();
       flashAt(palmS.x, palmS.y, orbAccent(orb), orb._empMult ? 240 : 130); /* CRIT-SYSTEM v1: an empowered self-orb bursts bigger on its holder */
