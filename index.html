@@ -4037,6 +4037,16 @@ let sceneFilmKey = "home";
    cancels the prime and pauses the film — a stale prime never
    survives. Applies to the home film and all nine SCENE_LOOPS. */
 let scenePriming = false; /* true while a picker-phase prime is live */
+/* AMENDMENT (2026-12-17 late, Jimmy: "The loop is not in at all"):
+   the picker prime now LOADS ONLY — it points #sceneVid at the
+   matchup film and buffers it, but never calls play() in the picker.
+   The play() itself happens inside the START DUEL tap, exactly the
+   way it did before the prime existed (the build where the loop
+   verifiably played on Jimmy's iPhone), except the film is already
+   buffered, so it starts at full speed. A prime that PLAYED in the
+   picker could leave the film in a state some webviews never
+   recovered from at START — no loop at all. */
+let scenePrimeLoadOnly = false; /* true only for the duration of a picker prime's setSceneFilm call */
 let scenePrimeKey = null; /* the pair key the live prime holds: "home" or a SCENE_LOOPS key */
 /* the pair key stageScene() would stage for a directed pairing —
    the same precedence it uses: Misty first, then Voidlord, then
@@ -4062,14 +4072,11 @@ function primeSceneForPicks() {
   scenePriming = true;
   scenePrimeKey = pk2;
   sv.classList.remove("on"); /* never visible before START DUEL */
-  setSceneFilm(pk2 === "home" ? null : SCENE_LOOPS[pk2]); /* load() + gesture play() ride inside */
-  /* belt-and-braces: if the element already held this film and was
-     still paused (the home film at boot is the common case),
-     setSceneFilm's same-key path has already issued its play(); a
-     second muted attempt inside this same gesture is harmless */
-  if (sv.paused && !filmFailed) {
-    try { const p = sv.play(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
-  }
+  scenePrimeLoadOnly = true;
+  setSceneFilm(pk2 === "home" ? null : SCENE_LOOPS[pk2]); /* load() rides inside; play() deliberately does NOT — see the amendment above */
+  scenePrimeLoadOnly = false;
+  /* no belt-and-braces play() here anymore: the prime is load-only
+     by design now — the START tap issues the one and only play() */
 }
 /* drop the prime: the picks no longer stand, so no film may keep
    warming for a matchup that is not set — pause it, keep it hidden */
@@ -4095,6 +4102,7 @@ function setSceneFilm(src) {
   const sv = $("sceneVid");
   if (!sv) return;
   const key = src || "home";
+  const primeLoadOnly = scenePrimeLoadOnly; /* captured at entry: the async apply() below must honor the call this prime made, even if the flag has since been restored */
   let target = src;
   if (!target) {
     /* the home film's URLs are the ones captured from #sceneVid's
@@ -4103,6 +4111,7 @@ function setSceneFilm(src) {
   }
   const wantPlay = function() {
     if (filmFailed || S.paused || clipJob) return;
+    if (primeLoadOnly) return; /* picker prime: buffer only — play() belongs to the START tap */
     /* #59: playback starts only inside a user gesture — the START
        DUEL tap (screen "game"), or the pick tap that armed the
        picker prime (scenePriming) — never at boot, never gesture-less */
@@ -10323,7 +10332,7 @@ function onPick(key) {
   try { primeSceneForPicks(); } catch(e) { orbDiag("onPick prime: " + (e && e.message ? e.message : e)); }
 }
 PICK_KEYS.forEach(function(k){ PICK_EL[k].addEventListener("click", function(){ onPick(k); }); });
-$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { cancelScenePrime(); } catch(e) {} /* the prime retires — the film is live now, at full speed from its picker warm-up */ try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } });
+$("startBtn").addEventListener("click", function(){ if (!S.picked || !S.rival || !startGateOpen()) return; try { ac(); } catch(e) { orbDiag("startBtn ac: " + (e && e.message ? e.message : e)); } try { sfx.click(); } catch(e) { orbDiag("startBtn click: " + (e && e.message ? e.message : e)); } S.screen = "game"; document.body.classList.remove("prestart"); try { cancelScenePrime(); } catch(e) {} /* the prime retires — the film is live now, at full speed from its picker warm-up */ try { startMatch(); } catch(e) { orbDiag("startBtn startMatch: " + (e && e.message ? e.message : e)); } setTimeout(function(){ try { if (S.screen === "game" && !filmFailed && !S.paused && !clipJob) { const sv2 = $("sceneVid"); if (sv2 && !sv2.classList.contains("hidden") && sv2.paused) { const pp = sv2.play(); if (pp && pp.catch) pp.catch(function(){}); } } } catch(e) {} }, 1200); /* loop rescue: if the scene film is still paused 1.2s into the battle, one more muted play() — the page is gesture-blessed by the START tap */ });
 $("soundBtn").addEventListener("click", toggleSound);
 $("soundBtn2").addEventListener("click", toggleSound);
 /* iOS unlock insurance: ANY tap anywhere re-primes the synth
