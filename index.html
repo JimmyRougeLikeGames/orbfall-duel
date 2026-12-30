@@ -58,7 +58,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; overflow: hidden; }
+  html, body { height: 100%; overflow: hidden; touch-action: none; }
   body {
     margin: 0; position: fixed; inset: 0; overflow: hidden;
     height: 100dvh; touch-action: none; overscroll-behavior: none;
@@ -10553,6 +10553,27 @@ $("changeBtn").addEventListener("click", function(){
 });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 document.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive:false });
+/* ZOOM KILL (Jimmy, 2026-12-30 \u2014 standing law for every game):
+   the touchend suppressor + remaining gesture guards. A second
+   touchend within 320ms at nearly the same spot (<24px) is
+   WebKit's double-tap-zoom trigger, never gameplay \u2014 real
+   double actions are seconds apart, and frantic-tap seats read
+   pointerdown, which has already fired. Bubble phase, so
+   element handlers run first. (gesturestart + touchmove guards
+   already stood above; this adds what was missing.) */
+(function () {
+  var lastTapT = 0, lastTapX = -9999, lastTapY = -9999;
+  document.addEventListener("touchend", function (e) {
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    var now = performance.now();
+    if (now - lastTapT < 320 && Math.abs(t.clientX - lastTapX) < 24 && Math.abs(t.clientY - lastTapY) < 24) e.preventDefault();
+    lastTapT = now; lastTapX = t.clientX; lastTapY = t.clientY;
+  }, { passive: false });
+  document.addEventListener("gesturechange", function (e) { e.preventDefault(); });
+  document.addEventListener("dblclick", function (e) { e.preventDefault(); });
+})();
+
 document.addEventListener("visibilitychange", function(){ if (document.hidden && S.screen === "game" && !S.over) { pauseByUser = false; setPaused(true); } }); /* the auto-pause is not the player's — the watchdog may rescue it if it goes stale */
 
 /* ============================ MEDIA RESOLVER ============================
@@ -10877,7 +10898,7 @@ window.__orbBooted = true; /* boot sentinel: the synchronous boot finished — t
    lands on the newest build. On file:// the probe just fails. */
 (function(){
   try {
-    var STAMP = "5d292ca";
+    var STAMP = "ab4d9f5";
     if (!STAMP || STAMP === "0c4267b") return;
     if (sessionStorage.getItem("orfb_reloaded_" + STAMP)) return;
     fetch("v.txt?ts=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
